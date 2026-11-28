@@ -52,6 +52,15 @@ const pages: Record<string, string> = {
   // Un grand lien à position connue (ARB-36) : le survol à (200, 150) le touche, (600, 400) non.
   '/page-survol.html': `<!doctype html><title>Page survol</title><body style="margin:0">
     <a href="/page-b.html?q=survol" style="position:absolute;left:100px;top:100px;width:300px;height:100px;display:block">lien</a>`,
+  // Une vidéo vivante (canvas capturé, sans réseau) à position connue (ARB-151).
+  '/page-video.html': `<!doctype html><title>Page vidéo</title><body style="margin:0">
+    <canvas id="c" width="320" height="180" hidden></canvas>
+    <video id="v" muted autoplay style="position:absolute;left:0;top:0;width:320px;height:180px"></video>
+    <script>
+      const c = document.getElementById('c'), x = c.getContext('2d')
+      setInterval(() => { x.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); x.fillRect(0, 0, 320, 180) }, 50)
+      document.getElementById('v').srcObject = c.captureStream(20)
+    </script>`,
   // Favicon data: de 1 pixel (ARB-35) ; page-b n'en déclare pas.
   '/page-icone.html': `<!doctype html><title>Page icône</title>
     <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==">`
@@ -5131,4 +5140,54 @@ test("C104b : fermer l'onglet actif avant la fin du chargement de la barre ne pr
   }
   expect((await etat()).tabs.length).toBeGreaterThan(0)
   expect(stderr.join('')).not.toMatch(/TypeError|Uncaught|Cannot read/)
+})
+
+// Value: protects=l'entrée « Image dans l'image » du menu d'une vidéo (PiP natif de Chromium, ARB-151) ; fails_when=l'entrée manque sur une vidéo, ne lance pas le PiP, le perd au changement d'onglet ou ne le quitte pas au second choix; why_new=aucun test ne lançait de PiP; seam=none; no_claim=la fenêtre flottante elle-même, la mise en veille d'un onglet en PiP (minuteur de 60 s), une vidéo dans un iframe et le bouton PiP des contrôles natifs restent manuels ; l'événement context-menu est émis par le test.
+test('C108 : Image dans l’image sur une vidéo, gardée au changement d’onglet, quittée au second choix', async () => {
+  // Les onglets masqués ne sont plus dans contentView : on cherche la page parmi toutes les pages.
+  const vueVideo = (code: string) =>
+    app.evaluate(({ webContents }, source) => {
+      const page = webContents.getAllWebContents().find((w) => w.getURL().includes('page-video.html'))
+      return page?.executeJavaScript(source, true)
+    }, code)
+  const clicDroit = (mediaType: string) =>
+    app.evaluate(({ webContents }, mediaType) => {
+      const page = webContents.getAllWebContents().find((w) => w.getURL().includes('page-video.html'))!
+      page.emit(
+        'context-menu',
+        {},
+        { x: 50, y: 50, linkURL: '', srcURL: '', mediaType, selectionText: '', editFlags: { canCopy: false } }
+      )
+    }, mediaType)
+  const entree = barreUi.getByRole('menuitem', { name: 'Image dans l’image' })
+
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-video.html`)
+  await attendreUrlActive(`${origine}/page-video.html`)
+  await expect.poll(() => vueVideo("document.getElementById('v').readyState >= 2")).toBe(true)
+  const idVideo = ongletActif(await etat())!.id
+
+  // Hors vidéo : pas d'entrée.
+  await clicDroit('none')
+  await expect(barreUi.getByRole('menuitem', { name: 'Recharger' })).toBeVisible()
+  await expect(entree).toHaveCount(0)
+  await barreUi.evaluate(() => window.arbalete.setOverlay(false))
+
+  // Sur la vidéo : l'entrée lance le PiP.
+  await clicDroit('video')
+  await entree.click()
+  await expect.poll(() => vueVideo('document.pictureInPictureElement?.id ?? null')).toBe('v')
+
+  // Un autre onglet affiché : la vidéo reste en PiP et continue de jouer.
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-b.html`)
+  await attendreUrlActive(`${origine}/page-b.html`)
+  await new Promise((fin) => setTimeout(fin, 500))
+  expect(await vueVideo('document.pictureInPictureElement?.id ?? null')).toBe('v')
+  expect(await vueVideo("!document.getElementById('v').paused")).toBe(true)
+
+  // Retour sur l'onglet, second choix : le PiP se ferme.
+  await ui.evaluate((id) => window.arbalete.activateTab(id), idVideo)
+  await attendreUrlActive(`${origine}/page-video.html`)
+  await clicDroit('video')
+  await entree.click()
+  await expect.poll(() => vueVideo('document.pictureInPictureElement === null')).toBe(true)
 })

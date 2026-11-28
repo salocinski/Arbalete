@@ -4,6 +4,7 @@ export const LIBELLES_MENU_PAGE = {
   retour: 'Précédent',
   avancer: 'Suivant',
   recharger: 'Recharger',
+  'image-dans-image': 'Image dans l’image',
   copier: 'Copier',
   'ouvrir-lien': 'Ouvrir le lien dans un nouvel onglet',
   'copier-lien': 'Copier l’adresse du lien',

@@ -7,6 +7,7 @@ const base: ContexteMenuPage = {
   lien: '',
   image: '',
   texteSelectionne: false,
+  video: false,
   peutReculer: false,
   peutAvancer: false,
   inspecter: false
@@ -62,4 +63,25 @@ test('Inspecter s’ajoute en dernier quand il est permis', () => {
 test('entrée inconnue ou héritée refusée', () => {
   assert.equal(entreeMenuPageValide('recharger'), true)
   for (const v of ['toString', '__proto__', 42, undefined]) assert.equal(entreeMenuPageValide(v), false)
+})
+
+test('vidéo : Image dans l’image précède la navigation, qui reste proposée', () => {
+  assert.deepEqual(entreesMenuPage({ ...base, video: true, peutReculer: true }), [
+    'image-dans-image',
+    'retour',
+    'recharger'
+  ])
+})
+
+test('vidéo sous un lien ou une sélection : Image dans l’image s’ajoute, sans navigation', () => {
+  assert.deepEqual(entreesMenuPage({ ...base, video: true, lien: 'https://a.test/' }), [
+    'image-dans-image',
+    'ouvrir-lien',
+    'copier-lien'
+  ])
+  assert.deepEqual(entreesMenuPage({ ...base, video: true, texteSelectionne: true }), ['image-dans-image', 'copier'])
+})
+
+test('Image dans l’image est une entrée valide', () => {
+  assert.equal(entreeMenuPageValide('image-dans-image'), true)
 })

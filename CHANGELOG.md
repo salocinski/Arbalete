@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.44] - 2026-11-28
+
+### Ajouté
+- Palette de commandes (ARB-150) : la recherche ignore les accents et la casse (« ete » trouve « Été ») et classe chaque groupe par pertinence (titre qui commence par le texte, puis mot du titre, puis le reste). Les autres espaces se trouvent par leur nom ou en tapant « espace » et on y bascule ; deux actions s'ajoutent, « Fermer l'onglet actif » (Ctrl W) et « Épingler ou désépingler l'onglet actif ». La liste est séparée par des en-têtes de groupe (Onglets, Espaces, Actions, Favoris, Historique).
+
+### Limites
+- Pas de tolérance aux fautes de frappe, et la recherche de l'historique ne replie pas les accents elle-même. Pas d'action « archiver » ni « vue partagée » ni commandes de page. Les espaces n'apparaissent que lorsqu'un texte est tapé.
+
 ## [0.12.44.43] - 2026-11-28
 
 ### Ajouté

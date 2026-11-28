@@ -910,7 +910,13 @@ function entreesPalette(texte: string) {
       url: data.url,
       adresse: adresseHistorique(data.url) ?? data.url
     }))
-  return construirePalette(texte, ouverts, favoris, pages)
+  return construirePalette(
+    texte,
+    ouverts,
+    favoris,
+    pages,
+    espaces.filter((espace) => espace.id !== espaceActif).map(({ id, nom }) => ({ id, nom }))
+  )
 }
 
 // Ctrl+K ou le bouton « Rechercher » : la vue de la barre prend le clavier, son champ cherche. Un overlay déjà ouvert n'est
@@ -933,7 +939,10 @@ function choisirPalette(index: number, cle: string) {
   if (!entree || entree.cle !== cle) return
   fermerOverlay()
   if (entree.kind === 'onglet') activerAutreOnglet(entree.cle)
-  else if (entree.kind === 'favori') {
+  else if (entree.kind === 'espace') {
+    const id = Number(entree.cle)
+    if (espaces.some((espace) => espace.id === id)) changerEspace(id)
+  } else if (entree.kind === 'favori') {
     ouvrirFavori(entree.cle)
     activeRecord()?.view.webContents.focus()
   } else if (entree.kind === 'historique') {
@@ -948,6 +957,14 @@ function actionPalette(action: ActionPalette) {
     focaliserAdresse()
   } else if (action === 'rouvrir-onglet') {
     rouvrirOnglet()
+    activeRecord()?.view.webContents.focus()
+  } else if (action === 'fermer-onglet') {
+    const actif = activeRecord()
+    if (actif) closeTab(actif.data.id)
+    activeRecord()?.view.webContents.focus()
+  } else if (action === 'epingler-onglet') {
+    const actif = activeRecord()
+    if (actif) actionOnglet(actif.data.id, 'epingler')
     activeRecord()?.view.webContents.focus()
   } else if (action === 'theme') appliquerTheme(themeEffectif() === 'dark' ? 'light' : 'dark')
   else agirSurBarre('toggle-pin')

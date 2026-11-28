@@ -1,10 +1,23 @@
-import { useEffect, useState } from 'react'
-import { AppWindow, Clock, Search, Star, Zap } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
+import { AppWindow, Clock, Layers, Search, Star, Zap } from 'lucide-react'
 import type { EntreePalette, TypePalette } from '../../../shared/palette'
 import { Modal } from './ui/Modal'
 import { Input } from './ui/Input'
 
-const icones: Record<TypePalette, typeof Search> = { onglet: AppWindow, action: Zap, favori: Star, historique: Clock }
+const icones: Record<TypePalette, typeof Search> = {
+  onglet: AppWindow,
+  espace: Layers,
+  action: Zap,
+  favori: Star,
+  historique: Clock
+}
+const groupes: Record<TypePalette, string> = {
+  onglet: 'Onglets',
+  espace: 'Espaces',
+  action: 'Actions',
+  favori: 'Favoris',
+  historique: 'Historique'
+}
 
 // Palette de commandes Ctrl+K (ARB-67) : modale de la couche d'overlays. Le champ garde le clavier (flèches, Entrée) ; le
 // processus principal cherche et agit, la vue n'envoie que le texte et l'index de la ligne choisie. Échap et le clic hors de
@@ -55,21 +68,27 @@ export function CommandPalette({ lignes, onClose }: { lignes: EntreePalette[]; o
         {lignes.map((ligne, index) => {
           const Icone = icones[ligne.kind]
           return (
-            <button
-              key={`${ligne.kind}:${ligne.cle}`}
-              id={`palette-${index}`}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === selection}
-              className="suggestion"
-              onMouseMove={() => setSelection(index)}
-              onClick={() => void window.arbalete.choosePalette(index, ligne.cle)}
-            >
-              <Icone size={14} className="muted-icon" aria-hidden="true" />
-              <span className="suggestion-title">{ligne.titre}</span>
-              {ligne.detail && <span className="suggestion-url">{ligne.detail}</span>}
-            </button>
+            <Fragment key={`${ligne.kind}:${ligne.cle}`}>
+              {ligne.kind !== lignes[index - 1]?.kind && (
+                <div className="palette-groupe" role="presentation">
+                  {groupes[ligne.kind]}
+                </div>
+              )}
+              <button
+                id={`palette-${index}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={index === selection}
+                className="suggestion"
+                onMouseMove={() => setSelection(index)}
+                onClick={() => void window.arbalete.choosePalette(index, ligne.cle)}
+              >
+                <Icone size={14} className="muted-icon" aria-hidden="true" />
+                <span className="suggestion-title">{ligne.titre}</span>
+                {ligne.detail && <span className="suggestion-url">{ligne.detail}</span>}
+              </button>
+            </Fragment>
           )
         })}
       </div>

@@ -2252,7 +2252,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 150,
       "title": "Enrichir la palette de commandes",
-      "note": "Doc P1-04. Étend ARB-67. Manque : espaces, actions (changer d'espace, fermer/épingler/archiver, vue partagée), raccourcis affichés, recherche tolérante aux fautes (repli des accents), classement par pertinence, groupes.",
+      "note": "Doc P1-04. Étend ARB-67. Manque : espaces, actions (changer d'espace, fermer/épingler/archiver, vue partagée), raccourcis affichés, recherche tolérante aux fautes (repli des accents), classement par pertinence, groupes.\n\n[RESOLUTION 2026-11-28] Palette Ctrl+K enrichie : recherche sans accents ni casse, classement par pertinence, espaces trouvés par leur nom (bascule), actions Fermer et Épingler l'onglet actif, en-têtes de groupe. PR #158. Preuves : palette.test.ts (10 tests), smoke C82 (3 tests). Limites : pas de tolérance aux fautes, pas d'action archiver ni vue partagée.",
       "deps": [
         "ARB-148"
       ],
@@ -2261,7 +2261,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "milestone": "M2",
       "prio": "P2",
       "size": "M",
-      "status": "todo",
+      "status": "done",
       "assigned_to": ""
     },
     {

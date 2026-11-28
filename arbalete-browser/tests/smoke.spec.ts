@@ -4208,6 +4208,49 @@ test('C82 : une action de la palette s’exécute (nouvel onglet, thème)', asyn
   await expect.poll(theme).not.toBe(themeAvant)
 })
 
+// Value: protects=une ligne « Espace » de la palette affiche cet espace, et « Épingler » puis « Fermer l'onglet actif » agissent sur l'onglet actif; fails_when=ligne d'espace sans effet ou mauvais espace affiché, épinglage ou fermeture non appliqués, l'espace affiché proposé à lui-même; why_new=C82 ne choisit qu'un onglet et deux actions fixes, les branches « espace », « fermer-onglet » et « epingler-onglet » de index.ts n'ont aucun test; seam=none; no_claim=rendu des en-têtes de groupe (manuel), raccourci Ctrl W réel
+test('C82 : une ligne Espace bascule d’espace, Épingler puis Fermer agissent sur l’onglet actif', async () => {
+  const overlay = () => barreUi.evaluate(() => window.arbalete.getOverlay())
+  const champ = barreUi.getByRole('combobox', { name: 'Rechercher' })
+  const lancer = async (texte: string, ligne: string) => {
+    await presserSur('onglet', 'K', ['control'])
+    await expect.poll(overlay).toBe(true)
+    await champ.fill(texte)
+    await barreUi.getByRole('option').filter({ hasText: ligne }).first().click()
+    await expect.poll(overlay).toBe(false)
+  }
+
+  const premier = (await etat()).activeWorkspaceId
+  await ui.evaluate(() => window.arbalete.createWorkspace('Palette ARB150'))
+  await expect.poll(async () => (await etat()).activeWorkspaceId).not.toBe(premier)
+  const nouveau = (await etat()).activeWorkspaceId!
+  try {
+    await ui.evaluate((id) => window.arbalete.setWorkspace(id), premier!)
+    await expect.poll(async () => (await etat()).activeWorkspaceId).toBe(premier)
+
+    // L'espace se trouve par son nom ; l'espace affiché, lui, n'est pas proposé.
+    await presserSur('onglet', 'K', ['control'])
+    await expect.poll(overlay).toBe(true)
+    await champ.fill('espace')
+    await expect(barreUi.getByRole('option').filter({ hasText: 'Palette ARB150' })).toHaveCount(1)
+    await barreUi.evaluate(() => window.arbalete.setOverlay(false))
+    await expect.poll(overlay).toBe(false)
+    await lancer('palette arb150', 'Palette ARB150')
+    await expect.poll(async () => (await etat()).activeWorkspaceId).toBe(nouveau)
+
+    // Épingler l'onglet actif, puis le fermer : l'espace en rouvre un autre, non épinglé.
+    const actif = ongletActif(await etat())!.id
+    await lancer('épingler', 'Épingler ou désépingler')
+    await expect.poll(async () => ongletActif(await etat())?.pinned).toBe(true)
+    await lancer('fermer', 'Ctrl W')
+    await expect.poll(async () => ongletActif(await etat())?.id).not.toBe(actif)
+    expect(ongletActif(await etat())?.pinned).toBeFalsy()
+  } finally {
+    await ui.evaluate((id) => window.arbalete.setWorkspace(id), premier!)
+    await ui.evaluate((id) => window.arbalete.deleteWorkspace(id), nouveau)
+  }
+})
+
 // Value: protects=Autoriser est mémorisé et relu par les vérifications (navigator.permissions); fails_when=la page reste refusée
 //   après Autoriser, le choix n'est pas relu; géolocalisation plutôt que notifications, refusées par C7 sur le même hôte; why_new=C7 ne couvre que le refus; seam=none; no_claim=placé en dernier : le choix
 //   accordé reste dans le profil de test et ferait échouer C45 (geolocation=denied) s'il passait avant.

@@ -1365,6 +1365,8 @@ function ouvrirPeek(url: string) {
   mainWindow.contentView.addChildView(barre)
   // La barre latérale et ses overlays restent au-dessus du panneau.
   if (barreView) mainWindow.contentView.addChildView(barreView)
+  // Un beforeunload qui annule laisserait la page vivante après la fermeture du panneau : on le passe outre.
+  contenu.on('will-prevent-unload', (evenement) => evenement.preventDefault())
   // ERR_ABORTED (panneau fermé en cours de chargement, lien qui est un téléchargement) n'est pas une erreur à journaliser.
   contenu.loadURL(url).catch(() => undefined)
   contenu.focus()

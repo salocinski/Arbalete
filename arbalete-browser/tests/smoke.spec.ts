@@ -5371,7 +5371,7 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
     await barreUi.evaluate(() => window.arbalete.moveWorkspace(-1, -1))
     await barreUi.evaluate(() => window.arbalete.setWorkspaceProfile(-1, 1))
     expect(await barreUi.evaluate(() => window.arbalete.createTabFolder())).toBeNull()
-    await barreUi.evaluate(() => window.arbalete.setSitePermission('127.0.0.1', 'camera', 'refuser'))
+    await barreUi.evaluate(() => window.arbalete.setSitePermission('c110.test', 'camera', 'refuser'))
     const prive = (await etat()).workspaces.at(-1)
     expect(prive).toMatchObject({ id: -1, nom: 'Privé', profil: -1 })
     const db = new DatabaseSync(join(profil, 'arbalete.db'), { readOnly: true, timeout: 3_000 })
@@ -5379,9 +5379,7 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
       const sansTrace = (sql: string) => (db.prepare(sql).get() as { n: number }).n
       expect(sansTrace("SELECT count(*) AS n FROM favori WHERE url LIKE '%c110%'")).toBe(0)
       expect(sansTrace("SELECT count(*) AS n FROM etat WHERE cle = 'pref.espace.actif' AND valeur = '-1'")).toBe(0)
-      expect(
-        sansTrace("SELECT count(*) AS n FROM etat WHERE cle LIKE 'pref.%c110%' OR cle LIKE 'pref.%127.0.0.1%'")
-      ).toBe(0)
+      expect(sansTrace("SELECT count(*) AS n FROM etat WHERE cle LIKE 'pref.%c110%'")).toBe(0)
       expect(sansTrace("SELECT count(*) AS n FROM espace WHERE id < 0 OR nom = 'Privé'")).toBe(0)
     } finally {
       db.close()

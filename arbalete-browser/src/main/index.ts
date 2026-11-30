@@ -1955,6 +1955,12 @@ function sessionProfil(profil: number): Session {
     securiserSession(sessionPrivee)
     return sessionPrivee
   }
+  // Espace privé déjà fermé : jamais la session persistante, une partition en mémoire sans suite.
+  if (profil === PROFIL_PRIVE) {
+    const ferme = session.fromPartition('arbalete-prive-ferme')
+    securiserSession(ferme)
+    return ferme
+  }
   const partition = profils.find((p) => p.id === profil)?.partition
   const s = partition ? session.fromPartition(partition) : session.defaultSession
   securiserSession(s)

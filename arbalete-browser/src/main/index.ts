@@ -332,6 +332,10 @@ let activeTabId: string | null = null
 let espaces: Espace[] = []
 // Navigation privée (ARB-164) : session en mémoire de l'espace privé, nulle tant qu'il n'est pas ouvert ; jamais en base.
 let sessionPrivee: Session | null = null
+// Espace affiché avant l'ouverture de l'espace privé, rendu à sa fermeture.
+let espaceAvantPrive: number | null = null
+// Repli d'un appel tardif après la fermeture : session en mémoire, jamais la session persistante (téléchargements privés aussi).
+let sessionPriveeFermee: Session | null = null
 let numeroSessionPrivee = 0
 // Espaces de la base, suivis de l'espace privé ouvert : chaque relecture le conserve.
 function relireEspaces(db: Parameters<typeof lireEspaces>[0]): Espace[] {
@@ -1901,7 +1905,7 @@ function securiserSession(s: Session) {
   // Téléchargements (ARB-55) : un échec (dossier illisible…) annule le téléchargement sans faire tomber le processus.
   s.on('will-download', (_event, item) => {
     try {
-      telechargements.nouveau(item, s === sessionPrivee)
+      telechargements.nouveau(item, s === sessionPrivee || s === sessionPriveeFermee)
     } catch (erreur) {
       console.error('Téléchargement refusé :', erreur)
       item.cancel()
@@ -1957,9 +1961,9 @@ function sessionProfil(profil: number): Session {
   }
   // Espace privé déjà fermé : jamais la session persistante, une partition en mémoire sans suite.
   if (profil === PROFIL_PRIVE) {
-    const ferme = session.fromPartition('arbalete-prive-ferme')
-    securiserSession(ferme)
-    return ferme
+    sessionPriveeFermee ??= session.fromPartition('arbalete-prive-ferme')
+    securiserSession(sessionPriveeFermee)
+    return sessionPriveeFermee
   }
   const partition = profils.find((p) => p.id === profil)?.partition
   const s = partition ? session.fromPartition(partition) : session.defaultSession
@@ -2533,6 +2537,7 @@ function ouvrirEspacePrive() {
     sessionPrivee = session.fromPartition(partitionPrivee(numeroSessionPrivee))
     espaces = relireEspaces(base)
   }
+  if (espaceActif !== ESPACE_PRIVE) espaceAvantPrive = espaceActif
   changerEspace(ESPACE_PRIVE)
 }
 
@@ -2540,14 +2545,16 @@ async function fermerEspacePrive() {
   const s = sessionPrivee
   if (!s) return
   if (espaceActif === ESPACE_PRIVE) {
-    const autre = espaces.find((item) => item.id !== ESPACE_PRIVE)
+    const autre =
+      espaces.find((item) => item.id === espaceAvantPrive) ?? espaces.find((item) => item.id !== ESPACE_PRIVE)
     if (autre) changerEspace(autre.id)
   }
   for (const [ongletId, onglet] of [...tabs]) if (onglet.espace === ESPACE_PRIVE) closeTab(ongletId, false)
   dernierActif.delete(ESPACE_PRIVE)
   for (const fenetre of BrowserWindow.getAllWindows()) if (fenetre.webContents.session === s) fenetre.close() // pop-ups
   telechargements.retirerPrives()
-  fermerPeek() // l'aperçu d'un lien ouvert depuis l'espace privé partage sa session
+  // L'aperçu d'un lien ouvert depuis l'espace privé partage sa session ; celui d'un autre espace reste.
+  if (peekPage && !peekPage.webContents.isDestroyed() && peekPage.webContents.session === s) fermerPeek()
   sessionPrivee = null
   espaces = avecEspacePrive(espaces, false)
   broadcastState()

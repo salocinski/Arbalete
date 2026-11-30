@@ -2503,7 +2503,7 @@ function rouvrirSessionTravail(id: number) {
   if (estEspacePrive(espaceActif)) throw new Error('Une session ne se rouvre pas depuis un espace privé')
   const contenu = lireSessionTravail(base, id)
   if (!contenu) throw new Error('Session introuvable')
-  if (!contenu.onglets.length) return
+  if (!contenu.onglets.length) throw new Error('Session vide')
   // shortcut: plafond fixe ; chaque onglet crée une vue native tout de suite, au-delà le processus principal se fige.
   if (tabs.size + contenu.onglets.length > ONGLETS_ROUVRIR_MAX)
     throw new Error('Trop d’onglets ouverts pour rouvrir cette session')
@@ -2518,8 +2518,13 @@ function rouvrirSessionTravail(id: number) {
     if (onglet.dossier && !onglet.epingle && espace !== null) {
       dossier = dossiersOnglets.find((d) => d.espace === espace && d.nom === onglet.dossier)?.id
       if (dossier === undefined) {
-        dossier = creerDossierOnglet(base!, espace, onglet.dossier)
-        dossiersOnglets = lireDossiersOnglets(base!)
+        // Un dossier impossible à créer ne doit pas laisser la réouverture à moitié faite : l'onglet va à la racine.
+        try {
+          dossier = creerDossierOnglet(base!, espace, onglet.dossier)
+          dossiersOnglets = lireDossiersOnglets(base!)
+        } catch {
+          dossier = undefined
+        }
       }
     }
     return createTab(onglet.url, { titre: onglet.titre, espace: espace ?? undefined, epingle: onglet.epingle, dossier })

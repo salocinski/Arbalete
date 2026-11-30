@@ -224,6 +224,14 @@ export function creerGestionnaire({
       diffuser([...liste])
     },
 
+    // Fermeture de l'espace privé (ARB-164) : les téléchargements privés sont annulés et quittent la liste ; le fichier reste.
+    retirerPrives() {
+      for (const id of enMemoire) articles.get(id)?.cancel()
+      liste = liste.filter((t) => !enMemoire.has(t.id))
+      enMemoire.clear()
+      diffuser([...liste])
+    },
+
     // À la fermeture d'Arbalète : Electron annule les téléchargements actifs, la base les garde comme interrompus.
     apresFermeture() {
       ecrire((db) => apresArret(db))

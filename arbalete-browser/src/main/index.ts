@@ -2539,6 +2539,8 @@ async function fermerEspacePrive() {
   }
   for (const [ongletId, onglet] of [...tabs]) if (onglet.espace === ESPACE_PRIVE) closeTab(ongletId, false)
   dernierActif.delete(ESPACE_PRIVE)
+  for (const fenetre of BrowserWindow.getAllWindows()) if (fenetre.webContents.session === s) fenetre.close() // pop-ups
+  telechargements.retirerPrives()
   sessionPrivee = null
   espaces = avecEspacePrive(espaces, false)
   broadcastState()
@@ -2552,9 +2554,11 @@ function supprimerEspaceUtilisateur(id: number) {
     void fermerEspacePrive()
     return
   }
-  const index = espaces.findIndex((item) => item.id === id)
-  if (!base || index < 0 || espaces.length < 2) return
-  if (id === espaceActif) changerEspace((espaces[index + 1] ?? espaces[index - 1]).id)
+  // L'espace privé n'est pas en base : il ne compte ni pour le dernier espace ni comme voisin à afficher.
+  const reels = espaces.filter((item) => !estEspacePrive(item.id))
+  const index = reels.findIndex((item) => item.id === id)
+  if (!base || index < 0 || reels.length < 2) return
+  if (id === espaceActif) changerEspace((reels[index + 1] ?? reels[index - 1]).id)
   supprimerEspace(base, id)
   espaces = relireEspaces(base)
   dossiersOnglets = lireDossiersOnglets(base) // supprimés avec l'espace (ARB-69)
@@ -3340,6 +3344,7 @@ app.whenReady().then(() => {
     // Chaque type est tenté même si un autre échoue ; l'échec est rendu à l'interface, qui relit la liste.
     // Toutes les sessions : celle de chaque profil (ARB-143), la session par défaut si la base est indisponible.
     const sessions = profils.length > 0 ? profils.map((p) => sessionProfil(p.id)) : [session.defaultSession]
+    if (sessionPrivee) sessions.push(sessionPrivee) // l'espace privé ouvert est effacé aussi (ARB-164)
     const echecs = (
       await Promise.allSettled(
         sessions.flatMap((s) => [

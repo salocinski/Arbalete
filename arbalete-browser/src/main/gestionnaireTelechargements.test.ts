@@ -104,6 +104,20 @@ test('un téléchargement va au dossier, sous un nom sûr et libre, sans invite'
   strictEqual(lireTelechargements(db).length, 1)
 })
 
+test('un téléchargement privé reste en mémoire : jamais écrit en base, même terminé (ARB-164)', () => {
+  const { gestionnaire, db, diffusions } = monter()
+  const article = new FauxArticle()
+  gestionnaire.nouveau(article as unknown as Article, true)
+  strictEqual(gestionnaire.liste().length, 1)
+  strictEqual(diffusions.length, 1)
+  article.recu = 1000
+  article.emit('done', {}, 'completed')
+  strictEqual(gestionnaire.liste()[0].etat, 'termine')
+  strictEqual(lireTelechargements(db).length, 0)
+  gestionnaire.retirerPrives()
+  strictEqual(gestionnaire.liste().length, 0)
+})
+
 test('la progression est limitée à une diffusion par intervalle, sauf changement d’état', () => {
   const { gestionnaire, diffusions, avancer } = monter()
   const article = new FauxArticle()

@@ -5352,10 +5352,39 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
       }
     }, url)
     expect(lecture).toEqual({ commune: false, persistante: false, cookiesCommune: 0 })
+    // Zoom, fermeture et Ctrl+Maj+T : le zoom n'est pas mémorisé par site, et l'onglet fermé ne se rouvre pas.
+    await presserSur('onglet', 'Plus', ['control'])
+    await expect.poll(() => zoomDe('onglet')).toBe(1.1)
+    await ui.evaluate((id) => window.arbalete.closeTab(id), (await etat()).activeTabId!)
+    await presserSur('fenetre', 'T', ['control', 'shift'])
+    await new Promise((fin) => setTimeout(fin, 500))
+    expect((await etat()).tabs.some((t) => t.url.includes('c110'))).toBe(false)
     // Écriture différée de la session : une seconde ; on attend plus.
     await new Promise((fin) => setTimeout(fin, 2500))
     expect(pageDeLHistorique(profil, url)).toBeUndefined()
     expect(sessionSurDisque(profil).some((o) => o.url.includes('c110'))).toBe(false)
+    // Favori, espace actif et gardes de l'espace : rien ne s'écrit, et l'espace privé ne se modifie pas.
+    expect((await etat()).favorite).toBe(false)
+    await barreUi.evaluate(() => window.arbalete.toggleFavorite())
+    await barreUi.evaluate(() => window.arbalete.renameWorkspace(-1, 'Autre'))
+    await barreUi.evaluate(() => window.arbalete.setWorkspaceColor(-1, 'corail'))
+    await barreUi.evaluate(() => window.arbalete.moveWorkspace(-1, -1))
+    await barreUi.evaluate(() => window.arbalete.setWorkspaceProfile(-1, 1))
+    expect(await barreUi.evaluate(() => window.arbalete.createTabFolder())).toBeNull()
+    const prive = (await etat()).workspaces.at(-1)
+    expect(prive).toMatchObject({ id: -1, nom: 'Privé', profil: -1 })
+    const db = new DatabaseSync(join(profil, 'arbalete.db'), { readOnly: true, timeout: 3_000 })
+    try {
+      const sansTrace = (sql: string) => (db.prepare(sql).get() as { n: number }).n
+      expect(sansTrace("SELECT count(*) AS n FROM favori WHERE url LIKE '%c110%'")).toBe(0)
+      expect(sansTrace("SELECT count(*) AS n FROM etat WHERE cle = 'pref.espace.actif' AND valeur = '-1'")).toBe(0)
+      expect(
+        sansTrace("SELECT count(*) AS n FROM etat WHERE cle LIKE 'pref.%c110%' OR cle LIKE 'pref.%127.0.0.1%'")
+      ).toBe(0)
+      expect(sansTrace("SELECT count(*) AS n FROM espace WHERE id < 0 OR nom = 'Privé'")).toBe(0)
+    } finally {
+      db.close()
+    }
   } finally {
     await barreUi.evaluate(() => window.arbalete.deleteWorkspace(-1))
   }
@@ -5363,4 +5392,22 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
   const apres = await etat()
   expect(apres.activeWorkspaceId).toBe(avant)
   expect(apres.tabs.some((t) => t.url.includes('c110'))).toBe(false)
+  // Une seconde ouverture repart d'une session vide : le cookie de la première n'y est plus.
+  await barreUi.evaluate(() => window.arbalete.openPrivateSpace())
+  try {
+    await ui.evaluate((u) => window.arbalete.createTab(u), url)
+    await expect
+      .poll(() =>
+        app.evaluate(async ({ BrowserWindow, WebContentsView }, adresse) => {
+          const page = BrowserWindow.getAllWindows()[0].contentView.children.find(
+            (e) => e instanceof WebContentsView && e.webContents.getURL() === adresse
+          ) as InstanceType<typeof WebContentsView> | undefined
+          return page ? (await page.webContents.session.cookies.get({ name: 'c110' })).length : -1
+        }, url)
+      )
+      .toBe(0)
+  } finally {
+    await barreUi.evaluate(() => window.arbalete.deleteWorkspace(-1))
+  }
+  await expect.poll(async () => (await etat()).workspaces.some((e) => e.id === -1)).toBe(false)
 })

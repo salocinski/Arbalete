@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.48] - 2026-11-30
+
+### Ajouté
+- Sessions de travail (ARB-154) : le bouton « Sessions » de la barre latérale enregistre les onglets web ouverts sous un nom, avec leurs espaces, dossiers, épinglés et vue partagée. On peut ensuite les renommer, les dupliquer, les supprimer ou les rouvrir : les onglets de la session s'ajoutent à ceux déjà ouverts, sans rien fermer ni écraser.
+
+### Limites
+- Seul l'onglet actif d'une session rouverte charge sa page, les autres au premier affichage ; l'historique de chaque onglet n'est pas gardé. L'espace privé n'est jamais enregistré. Les adresses sont gardées sans identifiants, et « Effacer les données » ne vide pas les sessions. Rouvrir est refusé au-delà de 300 onglets ouverts. Les sessions ne sont pas dans la sauvegarde exportée.
+
 ## [0.12.44.47] - 2026-11-30
 
 ### Ajouté

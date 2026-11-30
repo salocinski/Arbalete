@@ -2455,14 +2455,15 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 164,
       "title": "Navigation privée : espace éphémère sans trace",
-      "note": "Navigation privée. Décision de forme (2026-11-30) : un espace privé éphémère de la barre latérale, rattaché à un profil en mémoire (partition sans persist:), sans nouvelle fenêtre. S'appuie sur les espaces (ARB-60 à 62) et les profils (ARB-143, décision 0007, qui laissait « profil invité / navigation privée » hors périmètre).\nPérimètre : entrée « Nouvel espace privé » (menu des espaces) ; cookies, cache et stockage en mémoire seulement ; onglets absents de la session écrite ; pages absentes de l'historique, des suggestions, de la palette, de l'archive, de la pile des onglets fermés (Ctrl+Maj+T) et des favoris ; réglages par site (permissions, zoom, pop-ups) non écrits ; mise en veille sans archivage ; marque visuelle claire de l'espace privé ; extensions éteintes dans cet espace. Fermer l'espace ferme ses onglets et détruit la partition ; fermer l'application aussi.\nHors périmètre : fenêtre privée séparée, protection contre le suivi, effacement des téléchargements déjà enregistrés sur disque.\nCritère : Une page ouverte dans l'espace privé ne laisse aucune trace dans la base (visite, onglet, archive, réglage de site) ni aucun cookie au redémarrage\nFermer l'espace privé détruit ses onglets et sa partition ; l'espace privé est reconnaissable d'un coup d'œil",
+      "note": "Navigation privée. Décision de forme (2026-11-30) : un espace privé éphémère de la barre latérale, rattaché à un profil en mémoire (partition sans persist:), sans nouvelle fenêtre. S'appuie sur les espaces (ARB-60 à 62) et les profils (ARB-143, décision 0007, qui laissait « profil invité / navigation privée » hors périmètre).\nPérimètre : entrée « Nouvel espace privé » (menu des espaces) ; cookies, cache et stockage en mémoire seulement ; onglets absents de la session écrite ; pages absentes de l'historique, des suggestions, de la palette, de l'archive, de la pile des onglets fermés (Ctrl+Maj+T) et des favoris ; réglages par site (permissions, zoom, pop-ups) non écrits ; mise en veille sans archivage ; marque visuelle claire de l'espace privé ; extensions éteintes dans cet espace. Fermer l'espace ferme ses onglets et détruit la partition ; fermer l'application aussi.\nHors périmètre : fenêtre privée séparée, protection contre le suivi, effacement des téléchargements déjà enregistrés sur disque.\nCritère : Une page ouverte dans l'espace privé ne laisse aucune trace dans la base (visite, onglet, archive, réglage de site) ni aucun cookie au redémarrage\nFermer l'espace privé détruit ses onglets et sa partition ; l'espace privé est reconnaissable d'un coup d'œil\n\n[RESOLUTION 2026-11-30] Espace privé éphémère livré : session en mémoire, rien d'écrit sur le disque (session, historique, favoris, zoom, permissions, téléchargements), fermeture qui efface cookies et cache. Limites : fichiers téléchargés gardés dans Téléchargements, extensions coupées.",
       "deps": ["ARB-143"],
       "epic": "realisation",
       "kind": "tache",
       "milestone": "M2",
       "prio": "P2",
       "size": "L",
-      "status": "doing"
+      "status": "done",
+      "assigned_to": ""
     }
   ]
 }

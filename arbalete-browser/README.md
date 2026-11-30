@@ -43,6 +43,7 @@ npm run dev:web   # http://localhost:5180
 - Navigation Chromium réelle via `WebContentsView`
 - Onglets créés, sélectionnés et fermés
 - Espaces de travail : le sélecteur de la barre latérale liste les espaces (Développement, Personnel et Recherche au premier lancement) ; son menu crée, renomme, réordonne et supprime un espace (le dernier ne se supprime pas ; supprimer un espace ferme ses onglets) ; un clic droit sur le nom de l'espace ouvre « Changer la couleur… » (14 couleurs) ; changer d'espace affiche les onglets de cet espace (les autres restent ouverts, masqués), chaque espace garde son dernier onglet actif, et l'espace affiché revient au redémarrage ; l'entrée « Profil… » du menu de l'espace ouvre une modale de profils de navigation (Principal = session par défaut) : rattacher l'espace à un profil recharge ses onglets dans la partition du profil (cookies, cache, stockage, permissions, zoom et pop-ups autorisées par site propres), et l'on y crée, renomme, supprime (refusé pour le principal et tant que des espaces y sont rattachés) et efface les données d'un profil ; historique, favoris, archive, téléchargements et réglages restent communs (un téléchargement, une pop-up ou une page en cours à la bascule sont perdus)
+- Espace privé : l'entrée « Nouvel espace privé » du sélecteur ouvre un espace éphémère (icône œil barré) dont les pages vivent dans une session en mémoire : rien n'est écrit (session des onglets, historique, favoris, archive, réglages par site, téléchargements en base) et les extensions y sont coupées ; supprimer l'espace ferme ses onglets et efface cookies et cache ; il ne se renomme, ne se déplace ni ne change de couleur ou de profil
 - Thème manuel sombre / clair / système (le mode système est le défaut initial ; le thème choisi est conservé au redémarrage)
 - Session des onglets restaurée au redémarrage, avec un bandeau pour reprendre une session interrompue
 - Historique enregistré à chaque navigation vers une autre page
@@ -71,7 +72,7 @@ Arbalète est en développement, pas encore un navigateur prêt à être utilis�
 - Le thème suit `nativeTheme` : en mode système, il s'adapte au thème clair/sombre de Windows.
 - Les permissions de site sont restrictives : seuls le plein écran, la caméra, le micro, les notifications, la position et la lecture du presse-papiers se décident (invite par site), tout le reste est refusé ; le panneau « Permissions » permet de revenir sur un choix mémorisé (retirer une permission ne coupe pas un flux déjà ouvert).
 - Les extensions Chrome (Manifest V3) sont éteintes par défaut : une fois activées dans Paramètres, on les installe depuis un dossier ou depuis le Chrome Web Store (signature du `.crx` vérifiée, mise à jour à la demande). Pas de barre d'actions ni de popups d'extension, et Electron ne garantit pas la compatibilité avec toutes les extensions du Store.
-- Les onglets utilisent actuellement la session par défaut commune.
+- Les onglets d'un espace sans profil particulier utilisent la session par défaut commune ; seuls les profils (et l'espace privé) en changent.
 - L'interface React se superpose au contenu Chromium via `WebContentsView`; le processus principal synchronise la zone visible à partir de la géométrie envoyée par le renderer. La barre latérale est une seconde vue native de la même interface (`?vue=barre`), posée au-dessus de la page.
 
 ## Architecture

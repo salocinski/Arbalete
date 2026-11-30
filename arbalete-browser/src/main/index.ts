@@ -1940,6 +1940,7 @@ function securiserSession(s: Session) {
 const sessionsSecurisees = new Set<Session>()
 
 function profilDeEspace(espace: number | null): number {
+  if (espace !== null && estEspacePrive(espace)) return PROFIL_PRIVE // aussi une fois l'espace fermé : jamais le principal
   return espaces.find((item) => item.id === espace)?.profil ?? PROFIL_PRINCIPAL
 }
 
@@ -1947,7 +1948,7 @@ function profilDeEspace(espace: number | null): number {
 // question, principal pour la session par défaut.
 function profilDe(contenu: Electron.WebContents | null, s: Session): number {
   for (const record of tabs.values()) if (record.view.webContents === contenu) return profilDeEspace(record.espace)
-  if (s === sessionPrivee) return PROFIL_PRIVE
+  if (s === sessionPrivee || s === sessionPriveeFermee) return PROFIL_PRIVE
   for (const p of profils) if (p.partition && session.fromPartition(p.partition) === s) return p.id
   return PROFIL_PRINCIPAL
 }
@@ -3361,6 +3362,7 @@ app.whenReady().then(() => {
     // Toutes les sessions : celle de chaque profil (ARB-143), la session par défaut si la base est indisponible.
     const sessions = profils.length > 0 ? profils.map((p) => sessionProfil(p.id)) : [session.defaultSession]
     if (sessionPrivee) sessions.push(sessionPrivee) // l'espace privé ouvert est effacé aussi (ARB-164)
+    if (sessionPriveeFermee) sessions.push(sessionPriveeFermee)
     const echecs = (
       await Promise.allSettled(
         sessions.flatMap((s) => [

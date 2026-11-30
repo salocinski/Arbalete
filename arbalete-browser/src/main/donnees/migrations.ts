@@ -127,7 +127,16 @@ export const MIGRATIONS: readonly string[] = [
   // 13 — Extensions du Chrome Web Store (ARB-161) : `store_id` est l'identifiant du Store (NULL = dossier décompressé), unique
   // par profil, pour retrouver l'extension à mettre à jour.
   `ALTER TABLE extension ADD COLUMN store_id TEXT;
-  CREATE UNIQUE INDEX extension_store ON extension (profil, store_id) WHERE store_id IS NOT NULL`
+  CREATE UNIQUE INDEX extension_store ON extension (profil, store_id) WHERE store_id IS NOT NULL`,
+  // 14 — Sessions de travail nommées (ARB-154) : instantané JSON des onglets ouverts (voir `shared/sessionsTravail.ts`), un nom
+  // unique (casse ignorée) pour qu'enregistrer ou renommer n'écrase jamais une autre session.
+  `CREATE TABLE session_travail (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    cree_le INTEGER NOT NULL,
+    onglets INTEGER NOT NULL,
+    contenu TEXT NOT NULL
+  )`
 ]
 
 export function versionDuSchema(db: DatabaseSync): number {

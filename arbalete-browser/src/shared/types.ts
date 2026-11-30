@@ -12,6 +12,7 @@ import type { EtatMiseAJour } from './miseAJour'
 import type { DossierOnglet } from './dossiersOnglets'
 import type { ChoixSite, DemandePermission, PermissionSite, ReponsePermission, SitePermissions } from './permissions'
 import type { ElementArchive } from './archivage'
+import type { SessionTravail } from './sessionsTravail'
 import type { MemoireOnglets } from './veille'
 import type { PeriodeEffacement, TypeEffacement, VisiteHistorique } from './historique'
 
@@ -329,6 +330,15 @@ export type BrowserAPI = {
   // Onglets du jour (ARB-64) : délai en heures avant l'archivage d'un onglet non épinglé (liste fermée, 0 : jamais) ;
   // `listArchive` rend l'archive, les plus récents d'abord, et `restoreArchived` rouvre un élément dans un nouvel onglet de
   // l'espace affiché et ferme l'overlay (id absent : rien). Seule la vue de la barre lit et rouvre.
+  // Sessions de travail nommées (ARB-154) : `saveWorkSession` garde les onglets web ouverts (espaces, dossiers, épinglés, vue
+  // partagée ; jamais l'espace privé) sous un nom libre et rend son id ; `restoreWorkSession` les rouvre en plus de ceux déjà
+  // ouverts ; renommer, dupliquer et supprimer ne touchent qu'une session. Un nom pris est une erreur. Vue de la barre seule.
+  listWorkSessions: () => Promise<SessionTravail[]>
+  saveWorkSession: (nom: string) => Promise<number>
+  renameWorkSession: (id: number, nom: string) => Promise<void>
+  duplicateWorkSession: (id: number) => Promise<void>
+  deleteWorkSession: (id: number) => Promise<void>
+  restoreWorkSession: (id: number) => Promise<void>
   setArchiveDelay: (heures: number) => Promise<void>
   listArchive: () => Promise<ElementArchive[]>
   restoreArchived: (id: number) => Promise<void>

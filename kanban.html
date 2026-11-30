@@ -2309,7 +2309,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 154,
       "title": "Sessions de travail nommées",
-      "note": "Doc P2-03. Créer/renommer/dupliquer/supprimer, espaces+onglets+dossiers+vue partagée, restauration immédiate ou à la demande, sans écraser les autres.",
+      "note": "Doc P2-03. Créer/renommer/dupliquer/supprimer, espaces+onglets+dossiers+vue partagée, restauration immédiate ou à la demande, sans écraser les autres.\n\n[RESOLUTION 2026-11-30] Sessions de travail nommées (migration 14, table session_travail) : enregistrer les onglets web ouverts (espaces et dossiers par leur nom, épinglés, vue partagée ; jamais l'espace privé), renommer, dupliquer, supprimer, rouvrir en plus des onglets ouverts, nom unique (casse ignorée), 50 sessions et 500 onglets au plus, six canaux IPC de la barre seule, panneau « Sessions » de la barre latérale. Preuves : tests unitaires, smoke C111. Limites : rouvrir charge seulement l'onglet actif (les autres à l'affichage), pas d'historique par onglet, hors sauvegarde exportée, rendu du panneau non vérifié à la main.",
       "deps": [
         "ARB-143",
         "ARB-148"
@@ -2319,7 +2319,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "milestone": "M2",
       "prio": "P3",
       "size": "M",
-      "status": "todo",
+      "status": "done",
       "assigned_to": ""
     },
     {

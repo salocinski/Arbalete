@@ -4,6 +4,7 @@ import {
   SlidersHorizontal,
   ChevronDown,
   Clock3,
+  Layers,
   Download,
   FolderPlus,
   PanelLeftClose,
@@ -29,6 +30,7 @@ import { DownloadsOverlay } from './DownloadsOverlay'
 import { FavoritesPanel } from './FavoritesPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { ArchivePanel } from './ArchivePanel'
+import { WorkSessionsPanel } from './WorkSessionsPanel'
 import { PermissionsPanel } from './PermissionsPanel'
 import { MenuOverlay } from './Overlay'
 import { PinButton } from './PinButton'
@@ -112,6 +114,8 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
       setPanneauHistorique(false)
       setPanneauFavoris(false)
       setPanneauParametres(false)
+      setPanneauArchive(false)
+      setPanneauSessions(false)
     }
   }, [overlay])
 
@@ -194,6 +198,20 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
           if (!ouvert) setPanneauArchive(false)
         },
         () => setPanneauArchive(false)
+      )
+  }
+  // Panneau des sessions de travail (ARB-154) : modale centrée, comme l'archive.
+  const [panneauSessions, setPanneauSessions] = useState(false)
+  const ouvrirSessions = () => {
+    setPanneauSessions(true)
+    void window.arbalete
+      .setOverlay(true)
+      .then(() => window.arbalete.getOverlay())
+      .then(
+        (ouvert) => {
+          if (!ouvert) setPanneauSessions(false)
+        },
+        () => setPanneauSessions(false)
       )
   }
   // Panneau des favoris (ARB-48) : modale centrée, comme l'historique.
@@ -330,6 +348,10 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
             <button className="nav-item" title="Onglets archivés" onClick={ouvrirArchive}>
               <Archive size={16} />
               <span>Archive</span>
+            </button>
+            <button className="nav-item" title="Sessions de travail" onClick={ouvrirSessions}>
+              <Layers size={16} />
+              <span>Sessions</span>
             </button>
             <button
               className="nav-item"
@@ -503,6 +525,7 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
       {overlay && panneauFavoris && <FavoritesPanel onClose={fermerOverlay} />}
       {overlay && panneauHistorique && <HistoryPanel onClose={fermerOverlay} />}
       {overlay && panneauArchive && <ArchivePanel onClose={fermerOverlay} />}
+      {overlay && panneauSessions && <WorkSessionsPanel onClose={fermerOverlay} />}
       {overlay && panneauPermissions && <PermissionsPanel onClose={fermerOverlay} />}
       {overlay && panneauParametres && <SettingsModal sidebar={sidebar} onClose={fermerOverlay} />}
       {overlay && modaleProfil !== null && espaceDuMenu && (

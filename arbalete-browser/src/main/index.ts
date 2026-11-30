@@ -2541,6 +2541,7 @@ async function fermerEspacePrive() {
   dernierActif.delete(ESPACE_PRIVE)
   for (const fenetre of BrowserWindow.getAllWindows()) if (fenetre.webContents.session === s) fenetre.close() // pop-ups
   telechargements.retirerPrives()
+  fermerPeek() // l'aperçu d'un lien ouvert depuis l'espace privé partage sa session
   sessionPrivee = null
   espaces = avecEspacePrive(espaces, false)
   broadcastState()
@@ -3103,12 +3104,14 @@ app.whenReady().then(() => {
     if (!permissionSiteValide(permission)) throw new Error('Argument IPC invalide : permission inconnue')
     if (!choixSiteValide(choix)) throw new Error('Argument IPC invalide : choix inconnu')
     if (!base) throw new Error('Base indisponible')
+    if (estEspacePrive(espaceActif)) return // navigation privée : aucun choix mémorisé (ARB-164)
     definirPermissionSite(base, cle, permission, choix)
   })
   ipcMain.handle('browser:reset-site-permissions', (event, hote) => {
     exigerBarre(event)
     const cle = hotePourProfil(exigerHoteSite(hote), profilDeEspace(espaceActif))
     if (!base) throw new Error('Base indisponible')
+    if (estEspacePrive(espaceActif)) return
     reinitialiserSite(base, cle)
   })
   ipcMain.handle('browser:open-palette', (event) => {

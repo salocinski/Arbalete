@@ -5371,6 +5371,7 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
     await barreUi.evaluate(() => window.arbalete.moveWorkspace(-1, -1))
     await barreUi.evaluate(() => window.arbalete.setWorkspaceProfile(-1, 1))
     expect(await barreUi.evaluate(() => window.arbalete.createTabFolder())).toBeNull()
+    await barreUi.evaluate(() => window.arbalete.setSitePermission('127.0.0.1', 'camera', 'refuser'))
     const prive = (await etat()).workspaces.at(-1)
     expect(prive).toMatchObject({ id: -1, nom: 'Privé', profil: -1 })
     const db = new DatabaseSync(join(profil, 'arbalete.db'), { readOnly: true, timeout: 3_000 })

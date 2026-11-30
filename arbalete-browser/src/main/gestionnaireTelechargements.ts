@@ -70,6 +70,8 @@ export function creerGestionnaire({
 }: Options) {
   let liste: Telechargement[] = []
   const articles = new Map<number, Article>()
+  // Téléchargements de la navigation privée (ARB-164) : dans la liste en mémoire, jamais écrits dans la base.
+  const enMemoire = new Set<number>()
   let prochainId = 1
   // Dernière diffusion de chaque téléchargement : la progression de l'un ne retarde pas celle des autres.
   const dernieresDiffusions = new Map<number, number>()
@@ -97,7 +99,7 @@ export function creerGestionnaire({
     const date = maintenant()
     if (!forcer && !changeEtat && date - (dernieresDiffusions.get(id) ?? 0) < INTERVALLE_PROGRESSION_MS) return
     dernieresDiffusions.set(id, date)
-    ecrire((db) => majTelechargement(db, id, champs))
+    if (!enMemoire.has(id)) ecrire((db) => majTelechargement(db, id, champs))
     diffuser([...liste])
   }
 
@@ -122,7 +124,7 @@ export function creerGestionnaire({
     liste: () => [...liste],
 
     // Événement `will-download` : enregistre le fichier dans le dossier, sous un nom sûr et libre, sans invite.
-    nouveau(article: Article) {
+    nouveau(article: Article, prive = false) {
       if (!schemaAutorise(article.getURL()) || articles.size >= ACTIFS_MAX) {
         article.cancel()
         return
@@ -151,7 +153,8 @@ export function creerGestionnaire({
         ecrire((db) => oublies.forEach((t) => retirerTelechargement(db, t.id)))
       }
       articles.set(telechargement.id, article)
-      ecrire((db) => creerTelechargement(db, telechargement))
+      if (prive) enMemoire.add(telechargement.id)
+      else ecrire((db) => creerTelechargement(db, telechargement))
       dernieresDiffusions.set(telechargement.id, telechargement.date)
       diffuser([...liste])
 
@@ -218,6 +221,14 @@ export function creerGestionnaire({
       if (!ligne || estActif(ligne.etat)) return
       liste = liste.filter((t) => t.id !== id)
       ecrire((db) => retirerTelechargement(db, id))
+      diffuser([...liste])
+    },
+
+    // Fermeture de l'espace privé (ARB-164) : les téléchargements privés sont annulés et quittent la liste ; le fichier reste.
+    retirerPrives() {
+      for (const id of enMemoire) articles.get(id)?.cancel()
+      liste = liste.filter((t) => !enMemoire.has(t.id))
+      enMemoire.clear()
       diffuser([...liste])
     },
 

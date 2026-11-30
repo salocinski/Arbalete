@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.47] - 2026-11-30
+
+### Ajouté
+- Navigation privée (ARB-164) : « Nouvel espace privé » dans le sélecteur d'espace ouvre un espace éphémère, marqué d'un œil barré. Ses pages vivent dans une session en mémoire, séparée du profil principal. Rien n'est écrit sur le disque : ni session, historique, favoris, zoom, permissions, onglets fermés, archive ni liste de téléchargements. Supprimer l'espace le ferme, efface ses cookies et son cache et rend l'espace précédent.
+
+### Limites
+- Un fichier téléchargé depuis l'espace privé reste dans le dossier Téléchargements. Les extensions n'y sont pas chargées. Pas de fenêtre dédiée ni de marque dans la barre d'adresse, et la fermeture de l'application efface la session.
+
 ## [0.12.44.46] - 2026-11-30
 
 ### Ajouté

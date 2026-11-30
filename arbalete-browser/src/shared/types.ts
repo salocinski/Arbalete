@@ -273,6 +273,8 @@ export type BrowserAPI = {
   // que le nom ; `moveWorkspace` décale d'un cran (-1 haut, 1 bas) ; `deleteWorkspace` ferme ses onglets et refuse de supprimer
   // le dernier espace. Un nom vide ou trop long, un espace inconnu sont refusés ou sans effet.
   createWorkspace: (name: string) => Promise<void>
+  // Navigation privée (ARB-164) : ouvre (ou affiche) l'espace privé, en mémoire et sans trace écrite ; le supprimer le ferme.
+  openPrivateSpace: () => Promise<void>
   renameWorkspace: (id: number, name: string) => Promise<void>
   moveWorkspace: (id: number, direction: -1 | 1) => Promise<void>
   deleteWorkspace: (id: number) => Promise<void>

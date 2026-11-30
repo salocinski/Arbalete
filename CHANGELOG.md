@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.46] - 2026-11-30
+
+### Ajouté
+- Aperçu d'un lien (ARB-147) : le clic droit sur un lien web propose « Aperçu du lien ». Un panneau flottant montre la page, dans la session du profil de l'onglet, sans créer d'onglet. Sa barre propose « Ouvrir dans un onglet », « Vue partagée » avec l'onglet actif et fermer. Échap, Ctrl W, un autre onglet activé ou la croix ferment le panneau, et sa page est détruite.
+
+### Limites
+- « Ouvrir dans un onglet » et « Vue partagée » rechargent le lien : le défilement et les formulaires de l'aperçu sont perdus. Seuls Échap et Ctrl W agissent depuis la page d'aperçu. Pas de Maj+clic, ni d'aperçu depuis la barre latérale ou les favoris. Un téléchargement lancé depuis l'aperçu suit le chemin des téléchargements habituels.
+
 ## [0.12.44.45] - 2026-11-30
 
 ### Ajouté

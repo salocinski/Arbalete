@@ -5191,3 +5191,122 @@ test('C108 : Image dans l’image sur une vidéo, gardée au changement d’ongl
   await entree.click()
   await expect.poll(() => vueVideo('document.pictureInPictureElement === null')).toBe(true)
 })
+
+// Peek (ARB-147) : aperçu d'un lien dans un panneau flottant (page du lien + barre ?vue=peek), sans onglet.
+test('C109 : Aperçu du lien ouvre un panneau sans onglet, seule sa barre agit, onglet et vue partagée en sortent', async () => {
+  const contenusPeek = () =>
+    app.evaluate(({ webContents }) => ({
+      barre: webContents.getAllWebContents().some((w) => w.getURL().includes('vue=peek')),
+      page: webContents.getAllWebContents().some((w) => w.getURL().includes('?peek'))
+    }))
+  const dansBarrePeek = (source: string) =>
+    app.evaluate(({ webContents }, source) => {
+      const barre = webContents.getAllWebContents().find((w) => w.getURL().includes('vue=peek'))
+      return barre?.executeJavaScript(source, true)
+    }, source)
+  const clicDroitSurLien = async (lien: string) => {
+    const pageActive = ongletActif(await etat())!.url
+    // L'état annonce l'adresse avant que la page ne la porte : on attend la page.
+    await expect
+      .poll(() =>
+        app.evaluate(
+          ({ webContents }, pageActive) => webContents.getAllWebContents().some((w) => w.getURL() === pageActive),
+          pageActive
+        )
+      )
+      .toBe(true)
+    await app.evaluate(
+      ({ webContents }, [lien, pageActive]) => {
+        const page = webContents.getAllWebContents().find((w) => w.getURL() === pageActive)!
+        page.emit(
+          'context-menu',
+          {},
+          {
+            x: 50,
+            y: 50,
+            linkURL: lien,
+            srcURL: '',
+            mediaType: 'none',
+            selectionText: '',
+            editFlags: { canCopy: false }
+          }
+        )
+      },
+      [lien, pageActive]
+    )
+  }
+  const entree = barreUi.getByRole('menuitem', { name: 'Aperçu du lien' })
+  const lien = `${origine}/page-b.html?peek`
+
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-b.html?c109`)
+  await attendreUrlActive(`${origine}/page-b.html?c109`)
+  const avant = (await etat()).tabs.length
+
+  // Un lien web propose l'aperçu ; une adresse javascript: ne propose rien.
+  await clicDroitSurLien('javascript:alert(1)')
+  await expect(barreUi.getByRole('menuitem', { name: 'Recharger' })).toBeVisible()
+  await expect(entree).toHaveCount(0)
+  await barreUi.evaluate(() => window.arbalete.setOverlay(false))
+  await expect(barreUi.getByRole('menuitem', { name: 'Recharger' })).toHaveCount(0)
+
+  await clicDroitSurLien(lien)
+  await entree.click()
+  await expect.poll(contenusPeek).toEqual({ barre: true, page: true })
+  expect((await etat()).tabs.length).toBe(avant)
+
+  // La page d'aperçu reste sur le web : une navigation vers file: ou data: est refusée, une adresse web passe.
+  const refusee = (cible: string) =>
+    app.evaluate(({ webContents }, cible) => {
+      const page = webContents.getAllWebContents().find((w) => w.getURL().includes('?peek'))!
+      const evenement = {
+        url: cible,
+        defaultPrevented: false,
+        preventDefault() {
+          this.defaultPrevented = true
+        }
+      }
+      page.emit('will-navigate', evenement)
+      return evenement.defaultPrevented
+    }, cible)
+  expect(await refusee('file:///C:/Windows/win.ini')).toBe(true)
+  expect(await refusee('data:text/html,x')).toBe(true)
+  expect(await refusee(`${origine}/page-a.html`)).toBe(false)
+
+  // Seule la vue de la barre du panneau agit : la fenêtre est refusée, une action inconnue aussi.
+  await expect(ui.evaluate(() => window.arbalete.peekAction('fermer'))).rejects.toThrow()
+  await expect(dansBarrePeek("window.arbalete.peekAction('inspecter')")).rejects.toThrow()
+  expect(await contenusPeek()).toEqual({ barre: true, page: true })
+
+  // « Ouvrir dans un onglet » : le panneau disparaît, l'onglet s'ouvre sur le lien.
+  await dansBarrePeek("void window.arbalete.peekAction('onglet')")
+  await expect.poll(async () => (await etat()).tabs.length).toBe(avant + 1)
+  await attendreUrlActive(lien)
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(false)
+
+  // « Fermer » : plus de panneau, pas d'onglet de plus.
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-b.html?c109b`)
+  await attendreUrlActive(`${origine}/page-b.html?c109b`)
+  const milieu = (await etat()).tabs.length
+  await clicDroitSurLien(lien)
+  await entree.click()
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(true)
+  await dansBarrePeek("void window.arbalete.peekAction('fermer')")
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(false)
+  expect((await etat()).tabs.length).toBe(milieu)
+
+  // « Vue partagée » : le lien s'ouvre dans un onglet à droite de l'actif.
+  await clicDroitSurLien(lien)
+  await entree.click()
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(true)
+  await dansBarrePeek("void window.arbalete.peekAction('partage')")
+  await expect.poll(async () => (await etat()).split).not.toBeNull()
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(false)
+  expect((await etat()).tabs.length).toBe(milieu + 1)
+
+  // Activer un autre onglet ferme aussi le panneau.
+  await clicDroitSurLien(lien)
+  await entree.click()
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(true)
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html`)
+  await expect.poll(async () => (await contenusPeek()).barre).toBe(false)
+})

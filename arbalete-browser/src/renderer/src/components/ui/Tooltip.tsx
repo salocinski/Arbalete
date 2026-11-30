@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from 'react'
 // que dire quand et où l'ouvrir. Elle s'ouvre après un court survol, se ferme à la sortie, au clic ou au démontage.
 const DELAI_SURVOL_MS = 400
 // Vues sans bulle possible (le processus principal refuse leur émetteur) : elles gardent l'infobulle native `title`.
-export const INFOBULLE_NATIVE = ['recherche', 'popup'].includes(
+export const INFOBULLE_NATIVE = ['recherche', 'popup', 'peek'].includes(
   new URLSearchParams(window.location.search).get('vue') ?? ''
 )
 

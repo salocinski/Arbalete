@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ESPACE_PRIVE } from '../../../shared/espacePrive'
 import { LONGUEUR_MAX_NOM_ESPACE, type Espace } from '../../../shared/espaces'
 import { PROFIL_PRINCIPAL, type Profil } from '../../../shared/profils'
 import { Button } from './ui/Button'
@@ -89,7 +90,8 @@ export function WorkspaceSwitcher({
   const terminer = () => setAction(null)
   const menuContextuel = (id: number) => (event: React.MouseEvent) => {
     event.preventDefault()
-    onEspaceMenu?.(id, event.clientX, event.clientY)
+    // L'espace privé (ARB-164) n'a ni couleur ni profil à régler : pas de menu contextuel.
+    if (id !== ESPACE_PRIVE) onEspaceMenu?.(id, event.clientX, event.clientY)
   }
   return (
     <>
@@ -101,7 +103,10 @@ export function WorkspaceSwitcher({
       >
         <span className="workspace-dot" style={{ background: couleur(activeWorkspace) }} />
         <span>{activeWorkspace.nom}</span>
-        {activeWorkspace.profil !== PROFIL_PRINCIPAL && (
+        {activeWorkspace.id === ESPACE_PRIVE && (
+          <EyeOff size={13} className="muted-icon" aria-label="Navigation privée" data-testid="espace-prive" />
+        )}
+        {activeWorkspace.profil !== PROFIL_PRINCIPAL && activeWorkspace.id !== ESPACE_PRIVE && (
           <span className="profiles-count" data-testid="profil-actif">
             {profils.find((p) => p.id === activeWorkspace.profil)?.nom}
           </span>
@@ -157,30 +162,35 @@ export function WorkspaceSwitcher({
                 >
                   <span className="workspace-dot" style={{ background: couleur(item) }} />
                   <span className="workspace-name">{item.nom}</span>
+                  {item.id === ESPACE_PRIVE && <EyeOff size={13} className="muted-icon" />}
                 </button>
-                <IconButton
-                  size="sm"
-                  title={`Monter ${item.nom}`}
-                  disabled={rang === 0}
-                  onClick={() => void window.arbalete.moveWorkspace(item.id, -1)}
-                >
-                  <ArrowUp size={13} />
-                </IconButton>
-                <IconButton
-                  size="sm"
-                  title={`Descendre ${item.nom}`}
-                  disabled={rang === workspaces.length - 1}
-                  onClick={() => void window.arbalete.moveWorkspace(item.id, 1)}
-                >
-                  <ArrowDown size={13} />
-                </IconButton>
-                <IconButton
-                  size="sm"
-                  title={`Renommer ${item.nom}`}
-                  onClick={() => setAction({ kind: 'renommer', id: item.id })}
-                >
-                  <Pencil size={13} />
-                </IconButton>
+                {item.id !== ESPACE_PRIVE && (
+                  <>
+                    <IconButton
+                      size="sm"
+                      title={`Monter ${item.nom}`}
+                      disabled={rang === 0}
+                      onClick={() => void window.arbalete.moveWorkspace(item.id, -1)}
+                    >
+                      <ArrowUp size={13} />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      title={`Descendre ${item.nom}`}
+                      disabled={rang === workspaces.length - 1 || workspaces[rang + 1]?.id === ESPACE_PRIVE}
+                      onClick={() => void window.arbalete.moveWorkspace(item.id, 1)}
+                    >
+                      <ArrowDown size={13} />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      title={`Renommer ${item.nom}`}
+                      onClick={() => setAction({ kind: 'renommer', id: item.id })}
+                    >
+                      <Pencil size={13} />
+                    </IconButton>
+                  </>
+                )}
                 <IconButton
                   size="sm"
                   title={`Supprimer ${item.nom}`}
@@ -208,6 +218,18 @@ export function WorkspaceSwitcher({
             <button className="workspace-add" onClick={() => setAction({ kind: 'creer' })}>
               <Plus size={13} />
               Nouvel espace
+            </button>
+          )}
+          {!workspaces.some((item) => item.id === ESPACE_PRIVE) && (
+            <button
+              className="workspace-add"
+              onClick={() => {
+                void window.arbalete.openPrivateSpace()
+                onMenuOpenChange(false)
+              }}
+            >
+              <EyeOff size={13} />
+              Nouvel espace privé
             </button>
           )}
         </div>

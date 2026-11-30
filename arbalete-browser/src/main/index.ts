@@ -55,6 +55,14 @@ import {
 } from './navigationClavier.ts'
 import { ongletVoisin } from './voisin.ts'
 import { depiler, empiler } from './ongletsFermes.ts'
+import {
+  ESPACE_PRIVE,
+  PROFIL_PRIVE,
+  avecEspacePrive,
+  estEspacePrive,
+  estProfilPrive,
+  partitionPrivee
+} from '../shared/espacePrive.ts'
 import { borner } from './bornes.ts'
 import { adresseFichierLocal, filtrerCadres, navigationAutorisee } from './fichierLocal.ts'
 import { AVIS_DUREE_MS, estGeste, estPopup, gesteRecent, placerAvisPopup, POPUPS_MAX, tailleDePopup } from './popup.ts'
@@ -322,6 +330,13 @@ const tabs = new Map<string, TabRecord>()
 // Onglet actif de l'espace affiché (ARB-61) ; celui des autres espaces est gardé dans dernierActif, jusqu'au retour.
 let activeTabId: string | null = null
 let espaces: Espace[] = []
+// Navigation privée (ARB-164) : session en mémoire de l'espace privé, nulle tant qu'il n'est pas ouvert ; jamais en base.
+let sessionPrivee: Session | null = null
+let numeroSessionPrivee = 0
+// Espaces de la base, suivis de l'espace privé ouvert : chaque relecture le conserve.
+function relireEspaces(db: Parameters<typeof lireEspaces>[0]): Espace[] {
+  return avecEspacePrive(lireEspaces(db), sessionPrivee !== null)
+}
 // Profils de navigation (ARB-143), le principal en premier ; la session d'un espace est celle de son profil.
 let profils: ProfilStocke[] = []
 let espaceActif: number | null = null
@@ -421,7 +436,7 @@ function stateSnapshot(): BrowserState {
     profiles: profils.map(({ id, nom }) => ({ id, nom })),
     activeWorkspaceId: espaceActif,
     extensions: extensionsDuProfilAffiche(),
-    extensionsActif,
+    extensionsActif: extensionsActif && !estEspacePrive(espaceActif),
     extensionsPartition: partitionExtensions(),
     favorite: pageActiveEstFavorite(),
     favorites: grilleFavoris(),
@@ -473,7 +488,7 @@ function ouvrirFavori(url: string) {
 // Favoris (ARB-47) : la page de l'onglet actif, sous son adresse d'historique (web seulement, sans identifiants ni fragment).
 function adresseFavorite(): string | null {
   const actif = activeRecord()
-  return actif ? adresseHistorique(actif.data.url) : null
+  return actif && !estEspacePrive(actif.espace) ? adresseHistorique(actif.data.url) : null
 }
 
 function pageActiveEstFavorite(): boolean {
@@ -562,7 +577,8 @@ let ongletDeDemarrage: string | null = null
 
 function ecrireSession() {
   if (!base || sessionProposee) return
-  const onglets: OngletSauve[] = [...tabs.values()].map(({ data, espace, activite }) => ({
+  const enregistres = [...tabs.entries()].filter(([, r]) => !estEspacePrive(r.espace))
+  const onglets: OngletSauve[] = enregistres.map(([, { data, espace, activite }]) => ({
     url: data.url,
     titre: data.title,
     actif: data.id === (espace === espaceActif ? activeTabId : dernierActif.get(espace)),
@@ -573,7 +589,7 @@ function ecrireSession() {
   }))
   // La vue partagée s'écrit en indices parmi les onglets web, ceux que la restauration rouvre (ARB-148).
   const web = ongletsARestaurer(onglets).onglets
-  const cles = [...tabs.keys()]
+  const cles = enregistres.map(([id]) => id)
   const partageEcrit = ecrirePartage(partage, (id) => web.indexOf(onglets[cles.indexOf(id)]))
   const serialisee = JSON.stringify(onglets) + partageEcrit
   if (serialisee === derniereSessionEcrite) return
@@ -803,7 +819,7 @@ function repondreInvitePermission(reponse: ReponsePermission) {
   const invite = invitePermission
   if (!invite) return
   invitePermission = null
-  if (base) {
+  if (base && !estProfilPrive(invite.profil)) {
     try {
       for (const permission of invite.permissions)
         ecrirePermissionSite(base, hotePourProfil(invite.hote, invite.profil), permission, reponse)
@@ -1469,6 +1485,7 @@ function updateTabFromView(id: string) {
 // dernière visite de l'onglet. Un rechargement ou un changement de fragment n'en est pas une ; revenir en arrière vers
 // une autre page, si.
 function noterVisite(record: TabRecord, url: string) {
+  if (estEspacePrive(record.espace)) return
   const adresse = adresseHistorique(url)
   if (adresse === record.adresseVisitee) return
   record.adresseVisitee = adresse
@@ -1664,7 +1681,7 @@ function zoomerPage(sens: SensZoom) {
   const facteur = palierZoom(contenu.getZoomFactor(), sens)
   contenu.setZoomFactor(facteur)
   const hote = hoteZoom(contenu.getURL())
-  if (!base || !hote) return
+  if (!base || !hote || estEspacePrive(activeRecord()?.espace)) return
   try {
     ecrireZoomSite(base, hotePourProfil(hote, profilDeEspace(activeRecord()?.espace ?? null)), facteur)
   } catch (erreur) {
@@ -1884,7 +1901,7 @@ function securiserSession(s: Session) {
   // Téléchargements (ARB-55) : un échec (dossier illisible…) annule le téléchargement sans faire tomber le processus.
   s.on('will-download', (_event, item) => {
     try {
-      telechargements.nouveau(item)
+      telechargements.nouveau(item, s === sessionPrivee)
     } catch (erreur) {
       console.error('Téléchargement refusé :', erreur)
       item.cancel()
@@ -1926,6 +1943,7 @@ function profilDeEspace(espace: number | null): number {
 // question, principal pour la session par défaut.
 function profilDe(contenu: Electron.WebContents | null, s: Session): number {
   for (const record of tabs.values()) if (record.view.webContents === contenu) return profilDeEspace(record.espace)
+  if (s === sessionPrivee) return PROFIL_PRIVE
   for (const p of profils) if (p.partition && session.fromPartition(p.partition) === s) return p.id
   return PROFIL_PRINCIPAL
 }
@@ -1933,6 +1951,10 @@ function profilDe(contenu: Electron.WebContents | null, s: Session): number {
 // Session d'un profil (ARB-143) : sa partition persistante, ou la session par défaut pour le profil principal et pour un
 // profil inconnu (jamais une session vide qui perdrait les comptes).
 function sessionProfil(profil: number): Session {
+  if (profil === PROFIL_PRIVE && sessionPrivee) {
+    securiserSession(sessionPrivee)
+    return sessionPrivee
+  }
   const partition = profils.find((p) => p.id === profil)?.partition
   const s = partition ? session.fromPartition(partition) : session.defaultSession
   securiserSession(s)
@@ -2179,7 +2201,7 @@ function rouvrirOnglet() {
 function closeTab(id: string, memoriser = true) {
   const record = tabs.get(id)
   if (!record) return
-  if (memoriser) ongletsFermes = empiler(ongletsFermes, record.data.url)
+  if (memoriser && !estEspacePrive(record.espace)) ongletsFermes = empiler(ongletsFermes, record.data.url)
   if (mainWindow && !mainWindow.isDestroyed()) {
     try {
       mainWindow.contentView.removeChildView(record.view)
@@ -2255,7 +2277,7 @@ function archiverAnciens() {
     maintenant,
     reglages.archivageHeures
   )
-    .filter((id) => adresseWeb(tabs.get(id)!.data.url))
+    .filter((id) => adresseWeb(tabs.get(id)!.data.url) && !estEspacePrive(tabs.get(id)!.espace))
     // Au plus ce que l'archive garde : le surplus attend la passe suivante au lieu d'être fermé puis purgé.
     .slice(0, ARCHIVE_GARDEE_MAX)
   if (!archivables.length) return
@@ -2362,7 +2384,7 @@ function changerEspace(id: number) {
   partage = null
   espaceActif = id
   fermerSuggestions()
-  if (base) {
+  if (base && !estEspacePrive(id)) {
     try {
       ecrireEspaceActif(base, id)
     } catch (erreur) {
@@ -2387,24 +2409,26 @@ function changerEspace(id: number) {
 function creerEspaceUtilisateur(nom: string) {
   if (!base) return
   const id = creerEspace(base, champsNouvelEspace(espaces, nom))
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   changerEspace(id)
 }
 
 function renommerEspace(id: number, nom: string) {
+  if (estEspacePrive(id)) return
   const espace = espaces.find((item) => item.id === id)
   if (!base || !espace) return
   modifierEspace(base, id, { nom, couleur: espace.couleur, icone: espace.icone })
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   broadcastState()
 }
 
 // Couleur choisie par l'utilisateur (ARB-134) : le texte reçu n'est pas encore une couleur, `modifierEspace` refuse un nom hors de `COULEURS_ESPACE`.
 function colorerEspace(id: number, couleur: string) {
+  if (estEspacePrive(id)) return
   const espace = espaces.find((item) => item.id === id)
   if (!base || !espace) return
   modifierEspace(base, id, { nom: espace.nom, couleur: couleur as CouleurEspace, icone: espace.icone })
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   broadcastState()
 }
 
@@ -2457,11 +2481,12 @@ async function supprimerProfilUtilisateur(id: number) {
 // shortcut: la page perd Précédent / Suivant, défilement et formulaires non envoyés (comme la mise en veille, ARB-78) ; une
 // confirmation avant de basculer reste à faire si cela gêne en usage réel.
 function profilerEspaceUtilisateur(id: number, profil: number) {
+  if (estEspacePrive(id) || estProfilPrive(profil)) return
   const espace = espaces.find((item) => item.id === id)
   if (!base || !espace || espace.profil === profil) return
   const profilAvant = profilDeEspace(id)
   if (!definirProfilEspace(base, id, profil)) return
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   // La vue partagée tient deux pages de l'ancienne session : elle se termine si l'une est de l'espace.
   if ([partage?.gauche, partage?.droite].some((tabId) => tabId && tabs.get(tabId)?.espace === id)) partage = null
   for (const [ongletId, onglet] of tabs) {
@@ -2477,28 +2502,61 @@ function profilerEspaceUtilisateur(id: number, profil: number) {
 }
 
 function deplacerEspace(id: number, sens: -1 | 1) {
+  if (estEspacePrive(id)) return
   if (!base || !espaces.some((item) => item.id === id)) return
   ordonnerEspaces(
     base,
     ordreApresDeplacement(
-      espaces.map((item) => item.id),
+      espaces.filter((item) => !estEspacePrive(item.id)).map((item) => item.id),
       id,
       sens
     )
   )
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   broadcastState()
 }
 
 // Les onglets de l'espace supprimé sont fermés (sans être mémorisés pour Ctrl+Maj+T : ils rouvriraient dans un autre espace).
 // Le dernier espace ne se supprime pas : l'interface en a toujours un à afficher. Si l'espace supprimé est affiché, on passe
 // d'abord à son voisin (celui de dessous, sinon celui de dessus).
+// Espace privé (ARB-164) : ouvre la session en mémoire et affiche l'espace ; fermer ses onglets et l'efface.
+function ouvrirEspacePrive() {
+  if (!base) return
+  if (!sessionPrivee) {
+    numeroSessionPrivee += 1
+    sessionPrivee = session.fromPartition(partitionPrivee(numeroSessionPrivee))
+    espaces = relireEspaces(base)
+  }
+  changerEspace(ESPACE_PRIVE)
+}
+
+async function fermerEspacePrive() {
+  const s = sessionPrivee
+  if (!s) return
+  if (espaceActif === ESPACE_PRIVE) {
+    const autre = espaces.find((item) => item.id !== ESPACE_PRIVE)
+    if (autre) changerEspace(autre.id)
+  }
+  for (const [ongletId, onglet] of [...tabs]) if (onglet.espace === ESPACE_PRIVE) closeTab(ongletId, false)
+  dernierActif.delete(ESPACE_PRIVE)
+  sessionPrivee = null
+  espaces = avecEspacePrive(espaces, false)
+  broadcastState()
+  // Cookies, stockage et cache de la session : en mémoire, ils partent avec elle ; on les vide aussi sans attendre.
+  await s.clearStorageData().catch(() => undefined)
+  await s.clearCache().catch(() => undefined)
+}
+
 function supprimerEspaceUtilisateur(id: number) {
+  if (estEspacePrive(id)) {
+    void fermerEspacePrive()
+    return
+  }
   const index = espaces.findIndex((item) => item.id === id)
   if (!base || index < 0 || espaces.length < 2) return
   if (id === espaceActif) changerEspace((espaces[index + 1] ?? espaces[index - 1]).id)
   supprimerEspace(base, id)
-  espaces = lireEspaces(base)
+  espaces = relireEspaces(base)
   dossiersOnglets = lireDossiersOnglets(base) // supprimés avec l'espace (ARB-69)
   dernierActif.delete(id)
   for (const [ongletId, onglet] of [...tabs]) if (onglet.espace === id) closeTab(ongletId, false)
@@ -2511,7 +2569,7 @@ function supprimerEspaceUtilisateur(id: number) {
 const NOM_NOUVEAU_DOSSIER = 'Nouveau dossier'
 
 function creerDossierOngletUtilisateur(): number | null {
-  if (!base || espaceActif === null) return null
+  if (!base || espaceActif === null || estEspacePrive(espaceActif)) return null
   const id = creerDossierOnglet(base, espaceActif, NOM_NOUVEAU_DOSSIER)
   dossiersOnglets = lireDossiersOnglets(base)
   broadcastState()
@@ -2809,7 +2867,7 @@ app.whenReady().then(() => {
     try {
       profils = lireProfils(base)
       semerEspaces(base)
-      espaces = lireEspaces(base)
+      espaces = relireEspaces(base)
       espaceActif = lireEspaceActif(base, espaces)
       dossiersOnglets = lireDossiersOnglets(base)
     } catch (erreur) {
@@ -3234,7 +3292,7 @@ app.whenReady().then(() => {
       appliquerTheme(lireTheme(db))
     }
     profils = lireProfils(db)
-    espaces = lireEspaces(db)
+    espaces = relireEspaces(db)
     broadcastState()
     return bilan
   })
@@ -3306,6 +3364,10 @@ app.whenReady().then(() => {
   traiter('browser:toggle-favorite', basculerFavoriActif)
   traiter('browser:open-favorite', (url) => ouvrirFavori(exigerTexte(url)))
   traiter('browser:set-workspace', (id) => changerEspace(exigerEntier(id)))
+  ipcMain.handle('browser:open-private-space', (event) => {
+    exigerBarre(event)
+    ouvrirEspacePrive()
+  })
   traiter('browser:create-workspace', (nom) => creerEspaceUtilisateur(exigerTexte(nom)))
   traiter('browser:rename-workspace', (id, nom) => renommerEspace(exigerEntier(id), exigerTexte(nom)))
   traiter('browser:set-workspace-color', (id, couleur) => colorerEspace(exigerEntier(id), exigerTexte(couleur)))
@@ -3435,7 +3497,7 @@ app.whenReady().then(() => {
     exigerAvis(event)
     const record = activeRecord()
     const hote = record ? hoteZoom(record.view.webContents.getURL()) : undefined
-    if (!base || !record || !hote) return
+    if (!base || !record || !hote || estEspacePrive(record.espace)) return
     autoriserPopups(base, hotePourProfil(hote, profilDeEspace(record.espace)))
     record.popupsBloquees = 0
     retirerAvis()

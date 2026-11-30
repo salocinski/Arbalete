@@ -5310,3 +5310,57 @@ test('C109 : Aperçu du lien ouvre un panneau sans onglet, seule sa barre agit, 
   await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html`)
   await expect.poll(async () => (await contenusPeek()).barre).toBe(false)
 })
+
+// C110 (ARB-164) : navigation privée, espace éphémère.
+//   risque=une page privée laisse une trace (session écrite, historique, cookie de la session commune) ou survit à la fermeture;
+//   why_new=aucun test ne crée d'espace hors de la base; seam=la base lue sur disque et la session Electron de la page;
+//   no_claim=ni zoom, permissions, favoris ni téléchargements privés (tests unitaires et lecture du code), ni rendu de la marque.
+test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme sans reste', async () => {
+  const avant = (await etat()).activeWorkspaceId!
+  await expect(ui.evaluate(() => window.arbalete.openPrivateSpace())).rejects.toThrow()
+  await barreUi.evaluate(() => window.arbalete.openPrivateSpace())
+  const ouvert = await etat()
+  expect(ouvert.activeWorkspaceId).toBe(-1)
+  expect(ouvert.workspaces.at(-1)).toMatchObject({ id: -1, profil: -1 })
+  expect(ouvert.extensionsActif).toBe(false)
+
+  const url = `${origine}/page-a.html?c110`
+  try {
+    await ui.evaluate((u) => window.arbalete.createTab(u), url)
+    await attendreUrlActive(url)
+    await expect
+      .poll(() =>
+        app.evaluate(
+          ({ BrowserWindow, WebContentsView }, adresse) =>
+            BrowserWindow.getAllWindows()[0].contentView.children.some(
+              (e) => e instanceof WebContentsView && e.webContents.getURL() === adresse
+            ),
+          url
+        )
+      )
+      .toBe(true)
+    const lecture = await app.evaluate(async ({ BrowserWindow, WebContentsView, session }, adresse) => {
+      const page = BrowserWindow.getAllWindows()[0].contentView.children.find(
+        (e) => e instanceof WebContentsView && e.webContents.getURL() === adresse
+      ) as InstanceType<typeof WebContentsView>
+      const s = page.webContents.session
+      await s.cookies.set({ url: adresse, name: 'c110', value: '1' })
+      return {
+        commune: s === session.defaultSession,
+        persistante: s.isPersistent(),
+        cookiesCommune: (await session.defaultSession.cookies.get({ name: 'c110' })).length
+      }
+    }, url)
+    expect(lecture).toEqual({ commune: false, persistante: false, cookiesCommune: 0 })
+    // Écriture différée de la session : une seconde ; on attend plus.
+    await new Promise((fin) => setTimeout(fin, 2500))
+    expect(pageDeLHistorique(profil, url)).toBeUndefined()
+    expect(sessionSurDisque(profil).some((o) => o.url.includes('c110'))).toBe(false)
+  } finally {
+    await barreUi.evaluate(() => window.arbalete.deleteWorkspace(-1))
+  }
+  await expect.poll(async () => (await etat()).workspaces.some((e) => e.id === -1)).toBe(false)
+  const apres = await etat()
+  expect(apres.activeWorkspaceId).toBe(avant)
+  expect(apres.tabs.some((t) => t.url.includes('c110'))).toBe(false)
+})

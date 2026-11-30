@@ -8,6 +8,7 @@ import {
   type CouleurEspace,
   type Espace
 } from '../../shared/espaces'
+import { ESPACE_PRIVE, espacePrive } from '../../shared/espacePrive'
 import { PROFIL_PRINCIPAL, nomProfilValide, type Profil } from '../../shared/profils'
 import { MOTEUR_DEFAUT, modeleDe, urlRecherche, type ChoixMoteur } from '../../shared/moteurs'
 import { REGLAGES_DEFAUT, accueilValide, type Reglages } from '../../shared/reglages'
@@ -263,6 +264,10 @@ export function installPreviewApi(): boolean {
         activeTabId = target
         emit()
       } else createTab()
+    },
+    openPrivateSpace: async () => {
+      if (!workspaces.some((item) => item.id === ESPACE_PRIVE)) workspaces.push(espacePrive())
+      await api.setWorkspace(ESPACE_PRIVE)
     },
     createWorkspace: async (name) => {
       const nom = name.trim()

@@ -100,6 +100,7 @@ const api: BrowserAPI = {
   cancelImport: () => ipcRenderer.invoke('browser:cancel-import'),
   setWorkspace: (id) => ipcRenderer.invoke('browser:set-workspace', id),
   createWorkspace: (name) => ipcRenderer.invoke('browser:create-workspace', name),
+  openPrivateSpace: () => ipcRenderer.invoke('browser:open-private-space'),
   renameWorkspace: (id, name) => ipcRenderer.invoke('browser:rename-workspace', id, name),
   moveWorkspace: (id, direction) => ipcRenderer.invoke('browser:move-workspace', id, direction),
   deleteWorkspace: (id) => ipcRenderer.invoke('browser:delete-workspace', id),

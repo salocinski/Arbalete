@@ -203,7 +203,14 @@ import {
 import { champsNouvelEspace, ordreApresDeplacement, type CouleurEspace, type Espace } from '../shared/espaces.ts'
 import { creerGestionnaire } from './gestionnaireTelechargements.ts'
 import { ARCHIVE_GARDEE_MAX, delaiArchivageValide, epinglesDabord, ongletsAArchiver } from '../shared/archivage.ts'
-import { delaiVeilleValide, memoireDesOnglets, ongletsAEndormir, type MemoireOnglets } from '../shared/veille.ts'
+import {
+  delaiVeilleValide,
+  enImageDansImageAvecDelai,
+  memoireDesOnglets,
+  ongletsAEndormir,
+  ongletsSansImageDansImage,
+  type MemoireOnglets
+} from '../shared/veille.ts'
 import { archiver, listerArchive, retirerDeLArchive } from './donnees/archive.ts'
 
 const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
@@ -850,6 +857,7 @@ function ouvrirMenuPage(tabId: string, params: Electron.ContextMenuParams) {
     lien: params.linkURL,
     image: params.mediaType === 'image' ? params.srcURL : '',
     texteSelectionne: params.selectionText.trim() !== '' && params.editFlags.canCopy,
+    video: params.mediaType === 'video',
     peutReculer: wc.navigationHistory.canGoBack(),
     peutAvancer: wc.navigationHistory.canGoForward(),
     inspecter: !app.isPackaged
@@ -866,6 +874,29 @@ function ouvrirMenuPage(tabId: string, params: Electron.ContextMenuParams) {
     return
   }
   envoyerAuxInterfaces('browser:page-menu', menuPage && { x: menuPage.x, y: menuPage.y, entrees: menuPage.entrees })
+}
+
+// Image dans l'image (ARB-151) : bascule le PiP vidéo natif de Chromium sur la vidéo sous le point du clic (la fenêtre flottante
+// est celle de Chromium, elle reste ouverte quand on change d'onglet). Exécuté dans la page avec un geste, que
+// requestPictureInPicture exige ; le code est constant, seuls deux nombres bornés y entrent, et rien de la réponse n'est lu.
+// shortcut: seule une vidéo du cadre principal est trouvée (pas celle d'un iframe, ni dans un shadow DOM fermé) ; à étendre avec
+// params.frame si un lecteur courant l'exige.
+function basculerImageDansImage(wc: Electron.WebContents, x: number, y: number) {
+  const code = `(async () => {
+    const v = document.elementsFromPoint(${x}, ${y}).find((e) => e instanceof HTMLVideoElement)
+    if (!v) return
+    if (document.pictureInPictureElement === v) await document.exitPictureInPicture()
+    else await v.requestPictureInPicture()
+  })()`
+  wc.executeJavaScript(code, true).catch(() => {
+    // Vidéo sans PiP (attribut disablePictureInPicture, pas encore de média) : rien à faire.
+  })
+}
+
+// Vrai si la page de l'onglet a une vidéo en image dans l'image (décision et délai de 2 s : `enImageDansImageAvecDelai`).
+function enImageDansImage(wc: Electron.WebContents): Promise<boolean> {
+  if (wc.isDestroyed()) return Promise.resolve(false)
+  return enImageDansImageAvecDelai(() => wc.executeJavaScript('!!document.pictureInPictureElement'), 2000)
 }
 
 function agirSurMenuPage(entree: EntreeMenuPage) {
@@ -886,6 +917,7 @@ function agirSurMenuPage(entree: EntreeMenuPage) {
     activeRecord()?.view.webContents.focus()
   } else if (entree === 'copier-lien') clipboard.writeText(menu.lien)
   else if (entree === 'enregistrer-image') wc.downloadURL(menu.image)
+  else if (entree === 'image-dans-image') basculerImageDansImage(wc, menu.pageX, menu.pageY)
   else wc.inspectElement(menu.pageX, menu.pageY)
 }
 
@@ -2157,7 +2189,7 @@ function renouvelerVue(id: string, record: TabRecord, profilAvant = profilDeEspa
   broadcastState()
 }
 
-function endormirAnciens() {
+async function endormirAnciens() {
   const aEndormir = ongletsAEndormir(
     [...tabs.values()].map(({ data, activite, chargee }) => ({
       id: data.id,
@@ -2170,7 +2202,12 @@ function endormirAnciens() {
     Date.now(),
     reglages.veilleMinutes
   )
-  for (const id of aEndormir) {
+  // Une vidéo en image dans l'image (ARB-151) peut être muette : son onglet ne s'endort pas, sa fenêtre flottante se fermerait.
+  const enPip = (id: string) => {
+    const record = tabs.get(id)
+    return record ? enImageDansImage(record.view.webContents) : Promise.resolve(true)
+  }
+  for (const id of await ongletsSansImageDansImage(aEndormir, enPip)) {
     try {
       endormir(id)
     } catch (erreur) {

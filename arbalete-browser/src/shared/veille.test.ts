@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { delaiVeilleValide, memoireDesOnglets, ongletsAEndormir, type OngletEndormissable } from './veille.ts'
+import {
+  delaiVeilleValide,
+  enImageDansImageAvecDelai,
+  memoireDesOnglets,
+  ongletsAEndormir,
+  ongletsSansImageDansImage,
+  type OngletEndormissable
+} from './veille.ts'
 
 const MIN = 60_000
 const onglet = (id: string, reste: Partial<OngletEndormissable> = {}): OngletEndormissable => ({
@@ -57,5 +64,36 @@ describe('memoireDesOnglets', () => {
   it('ignore les processus qui ne sont pas des onglets et un pid inconnu', () => {
     assert.equal(memoireDesOnglets([9], metriques), 0)
     assert.equal(memoireDesOnglets([], metriques), 0)
+  })
+})
+
+// Value: protects=un onglet dont une vidéo est en image dans l'image n'est pas endormi, une sonde en échec ne décide pas autrement ; fails_when=la garde d'ARB-151 est retirée ou inversée, ou une sonde en échec compte pour vrai ; why_new=ongletsAEndormir ne connaît pas l'image dans l'image ; seam=none (appelées par endormirAnciens, index.ts) ; no_claim=la sonde réelle dans une page et la fenêtre flottante restent manuelles.
+describe('enImageDansImageAvecDelai', () => {
+  it('rend la réponse de la sonde : vrai seulement pour true', async () => {
+    assert.equal(await enImageDansImageAvecDelai(async () => true, 50), true)
+    assert.equal(await enImageDansImageAvecDelai(async () => false, 50), false)
+    assert.equal(await enImageDansImageAvecDelai(async () => 'oui', 50), false)
+  })
+  it('une sonde en échec, même synchrone, vaut non', async () => {
+    assert.equal(await enImageDansImageAvecDelai(() => Promise.reject(new Error('page détruite')), 50), false)
+    assert.equal(
+      await enImageDansImageAvecDelai(() => {
+        throw new Error('exécution impossible')
+      }, 50),
+      false
+    )
+  })
+  it('sans réponse dans le délai, on suppose que oui', async () => {
+    assert.equal(await enImageDansImageAvecDelai(() => new Promise(() => {}), 20), true)
+  })
+})
+
+describe('ongletsSansImageDansImage', () => {
+  it('écarte les onglets en image dans l’image et garde l’ordre des autres', async () => {
+    assert.deepEqual(await ongletsSansImageDansImage(['a', 'b', 'c'], async (id) => id === 'b'), ['a', 'c'])
+  })
+  it('rend tout quand aucune vidéo flotte, rien pour une liste vide', async () => {
+    assert.deepEqual(await ongletsSansImageDansImage(['a', 'b'], async () => false), ['a', 'b'])
+    assert.deepEqual(await ongletsSansImageDansImage([], async () => true), [])
   })
 })

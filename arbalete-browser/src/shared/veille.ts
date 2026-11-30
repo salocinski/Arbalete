@@ -42,6 +42,32 @@ export function ongletsAEndormir(
     .map((o) => o.id)
 }
 
+// ARB-151 : la page a-t-elle une vidéo en image dans l'image ? `sonde` interroge la page. Sans réponse dans `delaiMs`, on suppose que
+// oui (mieux vaut ne pas endormir qu'arrêter une vidéo) ; une sonde en échec ou une réponse autre que vrai vaut non.
+export function enImageDansImageAvecDelai(sonde: () => Promise<unknown>, delaiMs: number): Promise<boolean> {
+  let minuterie: ReturnType<typeof setTimeout> | undefined
+  const delai = new Promise<boolean>((resolve) => {
+    minuterie = setTimeout(() => resolve(true), delaiMs)
+  })
+  const reponse = Promise.resolve()
+    .then(sonde)
+    .then(
+      (v) => v === true,
+      () => false
+    )
+  return Promise.race([reponse, delai]).finally(() => clearTimeout(minuterie))
+}
+
+// Les onglets à endormir sans ceux dont `enPip` répond vrai (une vidéo flottante se fermerait avec leur page).
+export async function ongletsSansImageDansImage(
+  ids: readonly string[],
+  enPip: (id: string) => Promise<boolean>
+): Promise<string[]> {
+  const gardes: string[] = []
+  for (const id of ids) if (!(await enPip(id))) gardes.push(id)
+  return gardes
+}
+
 export type MemoireOnglets = { mo: number; enVeille: number }
 
 // Mémoire des processus des onglets, en Mo : un processus partagé par plusieurs onglets n'est compté qu'une fois.

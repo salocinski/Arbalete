@@ -2267,14 +2267,14 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 151,
       "title": "Picture-in-Picture intégré",
-      "note": "Doc P1-05. API native Chromium, accès depuis menu contextuel ou contrôles média, persiste au changement d'onglet, nettoyage à la fermeture, lecteurs testés, limites documentées.",
+      "note": "Doc P1-05. API native Chromium, accès depuis menu contextuel ou contrôles média, persiste au changement d'onglet, nettoyage à la fermeture, lecteurs testés, limites documentées.\n\n[RESOLUTION 2026-11-28] Image dans l’image : clic droit sur une vidéo, entrée « Image dans l’image » qui lance ou quitte le PiP natif de Chromium (fonctionne sous Electron 45) ; la fenêtre reste ouverte au changement d’onglet, la mise en veille épargne l’onglet en PiP. PR #159. Preuves : menuPage.test.ts, smoke C108. Limites : vidéo du cadre principal seulement (pas d’iframe), pas de test de la veille réelle ni du bouton PiP des contrôles natifs, un onglet archivé ferme son PiP.",
       "deps": [],
       "epic": "realisation",
       "kind": "tache",
       "milestone": "M2",
       "prio": "P2",
       "size": "M",
-      "status": "todo",
+      "status": "done",
       "assigned_to": ""
     },
     {

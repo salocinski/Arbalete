@@ -128,6 +128,10 @@ export type SuggestionsState = {
 // Résultat de la recherche dans la page (ARB-70) : rang du résultat actif (1 à total, 0 sans résultat) et nombre total.
 export type FindResult = { active: number; total: number }
 
+// Peek (ARB-147) : titre et hôte de la page d'aperçu, poussés à la vue de sa barre.
+export type PeekInfo = { titre: string; hote: string }
+export type ActionPeek = 'fermer' | 'onglet' | 'partage'
+
 export type BrowserAPI = {
   getState: () => Promise<BrowserState>
   createTab: (url?: string) => Promise<string>
@@ -204,6 +208,9 @@ export type BrowserAPI = {
   // Le champ reprend le clavier et sélectionne son texte (Ctrl+F sur une recherche ouverte). `reopened` : la recherche
   // vient de s'ouvrir, le champ et le compteur sont vidés.
   onFindFocus: (callback: (reopened: boolean) => void) => () => void
+  // Peek (ARB-147) : seule la vue de sa barre agit (fermer, ouvrir dans un onglet, vue partagée) et reçoit titre et hôte.
+  peekAction: (action: ActionPeek) => Promise<void>
+  onPeekInfo: (callback: (info: PeekInfo) => void) => () => void
   // Pop-ups bloquées (ARB-108) : l'icône de la barre d'adresse rouvre l'avis (`showBlockedPopups`) ; la vue de l'avis
   // seule autorise les pop-ups du site de l'onglet actif (`allowPopups`) ou le ferme (`closePopupNotice`).
   showBlockedPopups: () => Promise<void>

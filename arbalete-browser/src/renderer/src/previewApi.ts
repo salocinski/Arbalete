@@ -579,6 +579,8 @@ export function installPreviewApi(): boolean {
     closeFind: async () => undefined,
     onFindResult: () => () => undefined,
     onFindFocus: () => () => undefined,
+    peekAction: async () => undefined,
+    onPeekInfo: () => () => undefined,
     showBlockedPopups: async () => undefined,
     // Panneau des permissions (ARB-145) : deux sites d'exemple, réglages en mémoire.
     getPermissionsPanel: async () => panneauPermissions,

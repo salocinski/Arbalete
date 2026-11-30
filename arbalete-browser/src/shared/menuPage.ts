@@ -7,6 +7,7 @@ export const LIBELLES_MENU_PAGE = {
   'image-dans-image': 'Image dans l’image',
   copier: 'Copier',
   'ouvrir-lien': 'Ouvrir le lien dans un nouvel onglet',
+  'apercu-lien': 'Aperçu du lien',
   'copier-lien': 'Copier l’adresse du lien',
   'enregistrer-image': 'Enregistrer l’image',
   inspecter: 'Inspecter'

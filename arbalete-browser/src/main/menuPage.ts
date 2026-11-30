@@ -19,7 +19,7 @@ export const adresseWeb = (texte: string) => /^https?:\/\//i.test(texte)
 export function entreesMenuPage(c: ContexteMenuPage): EntreeMenuPage[] {
   const entrees: EntreeMenuPage[] = []
   if (c.video) entrees.push('image-dans-image')
-  if (adresseWeb(c.lien)) entrees.push('ouvrir-lien', 'copier-lien')
+  if (adresseWeb(c.lien)) entrees.push('ouvrir-lien', 'apercu-lien', 'copier-lien')
   if (adresseWeb(c.image)) entrees.push('enregistrer-image')
   if (c.texteSelectionne) entrees.push('copier')
   // La vidéo seule ne remplace pas la navigation : elle s'y ajoute (comme Chrome).

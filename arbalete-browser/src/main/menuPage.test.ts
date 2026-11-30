@@ -28,6 +28,7 @@ test('page avec historique : Précédent et Suivant précèdent Recharger', () =
 test('lien web : ouvrir et copier l’adresse, sans navigation', () => {
   assert.deepEqual(entreesMenuPage({ ...base, lien: 'https://exemple.test/a', peutReculer: true }), [
     'ouvrir-lien',
+    'apercu-lien',
     'copier-lien'
   ])
 })
@@ -35,6 +36,7 @@ test('lien web : ouvrir et copier l’adresse, sans navigation', () => {
 test('lien image : ouvrir, copier l’adresse, enregistrer l’image', () => {
   assert.deepEqual(entreesMenuPage({ ...base, lien: 'http://a.test/', image: 'https://a.test/i.png' }), [
     'ouvrir-lien',
+    'apercu-lien',
     'copier-lien',
     'enregistrer-image'
   ])
@@ -77,6 +79,7 @@ test('vidéo sous un lien ou une sélection : Image dans l’image s’ajoute, s
   assert.deepEqual(entreesMenuPage({ ...base, video: true, lien: 'https://a.test/' }), [
     'image-dans-image',
     'ouvrir-lien',
+    'apercu-lien',
     'copier-lien'
   ])
   assert.deepEqual(entreesMenuPage({ ...base, video: true, texteSelectionne: true }), ['image-dans-image', 'copier'])

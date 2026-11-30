@@ -92,6 +92,8 @@ import {
   type CoteApercu
 } from './apercuUrl.ts'
 import { placerRecherche, texteRecherche } from './recherche.ts'
+import { actionPeekValide, placerPeek } from './peek.ts'
+import type { ActionPeek } from '../shared/types.ts'
 import { entreeMenuPageValide, type EntreeMenuPage, type MenuPage } from '../shared/menuPage.ts'
 import { adresseWeb, entreesMenuPage } from './menuPage.ts'
 import { reordonnerOnglets } from '../shared/ordreOnglets.ts'
@@ -499,9 +501,13 @@ function basculerFavoriActif() {
 // Les vues de l'interface : la fenêtre (barre d'outils, zone de page), la barre latérale et la recherche dans la page.
 function contenusInterface(): WebContents[] {
   const fenetre = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : undefined
-  return [fenetre, barreView?.webContents, rechercheView?.webContents, avisView?.webContents].filter(
-    (contenu): contenu is WebContents => !!contenu && !contenu.isDestroyed()
-  )
+  return [
+    fenetre,
+    barreView?.webContents,
+    rechercheView?.webContents,
+    avisView?.webContents,
+    peekBarre?.webContents
+  ].filter((contenu): contenu is WebContents => !!contenu && !contenu.isDestroyed())
 }
 
 function envoyerAuxInterfaces(canal: string, valeur: unknown) {
@@ -645,6 +651,8 @@ function setActiveView() {
   if (avisOnglet !== activeTabId) retirerAvis()
   // La recherche suit l'onglet qu'elle cherche : un autre onglet affiché la ferme (réactiver l'actif ne la touche pas).
   if (rechercheContenu !== activeRecord()?.view.webContents) fermerRecherche()
+  // Le panneau d'aperçu est celui de l'onglet affiché à son ouverture : un autre onglet le ferme.
+  if (peekOnglet !== activeTabId) fermerPeek()
   for (const [id, record] of tabs) {
     try {
       mainWindow.contentView.removeChildView(record.view)
@@ -660,10 +668,15 @@ function setActiveView() {
   // La zone de page a pu changer (vue partagée formée ou quittée) : les petites vues suivent.
   placerRechercheVue()
   placerAvisVue()
+  placerPeekVues()
   // Réajouter une vue déjà présente la remet au premier plan : la recherche ouverte, puis la barre, restent au-dessus de
   // l'onglet affiché (réactiver l'onglet actif le remet lui aussi au premier plan).
   if (rechercheView && rechercheVisible) mainWindow.contentView.addChildView(rechercheView)
   if (avisView && avisVisible) mainWindow.contentView.addChildView(avisView)
+  if (peekPage && peekBarre) {
+    mainWindow.contentView.addChildView(peekPage)
+    mainWindow.contentView.addChildView(peekBarre)
+  }
   if (barreView) mainWindow.contentView.addChildView(barreView)
   const actif = activeRecord()
   if (actif) extensions?.selectionnerOnglet(profilDeEspace(actif.espace), actif.view.webContents)
@@ -915,6 +928,8 @@ function agirSurMenuPage(entree: EntreeMenuPage) {
   else if (entree === 'ouvrir-lien') {
     createTab(menu.lien)
     activeRecord()?.view.webContents.focus()
+  } else if (entree === 'apercu-lien') {
+    if (menu.tabId === activeTabId) ouvrirPeek(menu.lien)
   } else if (entree === 'copier-lien') clipboard.writeText(menu.lien)
   else if (entree === 'enregistrer-image') wc.downloadURL(menu.image)
   else if (entree === 'image-dans-image') basculerImageDansImage(wc, menu.pageX, menu.pageY)
@@ -1259,6 +1274,116 @@ function fermerRecherche(rendreLeFocus = false) {
     // La vue peut déjà être détachée.
   }
   if (rendreLeFocus) activeRecord()?.view.webContents.focus()
+}
+
+// Peek (ARB-147) : aperçu d'un lien dans un panneau flottant au-dessus de la page, sans créer d'onglet. Deux vues natives,
+// comme la recherche : la page du lien (session du profil de l'espace affiché, sandbox, aucune pop-up, web seulement) et sa
+// barre d'actions (?vue=peek : onglet, vue partagée, fermer). Le panneau se ferme à l'activation d'un autre onglet, par Échap
+// ou par la croix ; la page n'entre pas dans l'historique et n'est pas un onglet (ni veille, ni archive, ni session).
+// shortcut: « Ouvrir dans un onglet » et « Vue partagée » rechargent le lien dans un onglet neuf (l'état de la page d'aperçu,
+// défilement et formulaires, est perdu) ; à remplacer par le transfert de la vue si le rechargement gêne.
+let peekPage: WebContentsView | null = null
+let peekBarre: WebContentsView | null = null
+// Onglet affiché à l'ouverture : en activer un autre ferme le panneau.
+let peekOnglet: string | null = null
+
+function placerPeekVues() {
+  if (!peekPage || !peekBarre) return
+  const { barre, page } = placerPeek(rectanglePage())
+  peekBarre.setBounds(barre)
+  peekPage.setBounds(page)
+}
+
+function envoyerInfoPeek() {
+  if (!peekPage || !peekBarre || peekPage.webContents.isDestroyed() || peekBarre.webContents.isDestroyed()) return
+  let hote = ''
+  try {
+    hote = new URL(peekPage.webContents.getURL()).hostname
+  } catch {
+    // Pas encore d'adresse : la barre garde son texte d'attente.
+  }
+  peekBarre.webContents.send('browser:peek-info', { titre: peekPage.webContents.getTitle(), hote })
+}
+
+function fermerPeek(rendreLeFocus = false) {
+  const vues = [peekPage, peekBarre]
+  peekPage = null
+  peekBarre = null
+  peekOnglet = null
+  for (const vue of vues) {
+    if (!vue) continue
+    try {
+      mainWindow?.contentView.removeChildView(vue)
+    } catch {
+      // La vue peut déjà être détachée.
+    }
+    if (!vue.webContents.isDestroyed()) vue.webContents.close()
+  }
+  if (rendreLeFocus && vues[0]) activeRecord()?.view.webContents.focus()
+}
+
+function ouvrirPeek(url: string) {
+  if (!mainWindow || mainWindow.isDestroyed() || !adresseWeb(url) || !activeTabId) return
+  fermerPeek()
+  const page = nouvelleVue(espaceActif)
+  const barre = new WebContentsView({ webPreferences: PREFERENCES_INTERFACE })
+  barre.setBackgroundColor('#00000000')
+  verrouillerInterface(barre.webContents)
+  const contenu = page.webContents
+  // La page du lien reste sur le web : ni pop-up, ni navigation ou redirection vers file:, data: ou autre schéma.
+  contenu.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contenu.on('will-navigate', (event) => {
+    if (!adresseWeb(event.url)) event.preventDefault()
+  })
+  contenu.on('will-redirect', (event) => {
+    if (!adresseWeb(event.url)) event.preventDefault()
+  })
+  filtrerCadres(contenu) // ARB-139 : sous-cadres de la page d'aperçu
+  // shortcut: seuls Échap et Ctrl+W agissent dans la page d'aperçu ; les raccourcis d'onglet (brancherRaccourcis) visent
+  // l'onglet caché dessous et ne s'y branchent donc pas. À étendre si le besoin vient (Ctrl+L, Ctrl+K).
+  contenu.on('before-input-event', (event, entree) => {
+    if (entree.type !== 'keyDown' || entree.alt || entree.meta || entree.shift) return
+    const echap = entree.key === 'Escape' && !entree.control
+    const fermer = entree.key.toLowerCase() === 'w' && entree.control
+    if (!echap && !fermer) return
+    event.preventDefault()
+    fermerPeek(true)
+  })
+  contenu.on('page-title-updated', envoyerInfoPeek)
+  contenu.on('did-navigate', envoyerInfoPeek)
+  // Un rendu planté ne se recharge pas : le panneau se ferme.
+  // Un événement tardif d'un ancien panneau ne ferme pas le nouveau.
+  contenu.on('render-process-gone', () => peekPage?.webContents === contenu && fermerPeek(true))
+  barre.webContents.on('render-process-gone', () => peekBarre?.webContents === barre.webContents && fermerPeek(true))
+  barre.webContents.on('did-finish-load', envoyerInfoPeek)
+  chargerInterface(barre.webContents, 'peek')
+  peekPage = page
+  peekBarre = barre
+  peekOnglet = activeTabId
+  placerPeekVues()
+  mainWindow.contentView.addChildView(page)
+  mainWindow.contentView.addChildView(barre)
+  // La barre latérale et ses overlays restent au-dessus du panneau.
+  if (barreView) mainWindow.contentView.addChildView(barreView)
+  // ERR_ABORTED (panneau fermé en cours de chargement, lien qui est un téléchargement) n'est pas une erreur à journaliser.
+  contenu.loadURL(url).catch(() => undefined)
+  contenu.focus()
+}
+
+function agirSurPeek(action: ActionPeek) {
+  if (!peekPage || peekPage.webContents.isDestroyed()) return
+  const url = peekPage.webContents.getURL()
+  if (action === 'fermer') return fermerPeek(true)
+  fermerPeek()
+  if (!adresseWeb(url)) return
+  const ancien = activeTabId
+  const id = createTab(url)
+  if (action === 'partage' && ancien) {
+    // L'onglet neuf compte dans l'historique comme tout onglet ; on rend l'affichage à l'ancien puis on partage : l'actif à gauche.
+    activerOnglet(ancien)
+    actionOnglet(id, 'vue-partagee')
+  }
+  activeRecord()?.view.webContents.focus()
 }
 
 // Avis « pop-up bloquée » (ARB-108) : petite vue d'interface (?vue=popup) en bas à gauche de la page, comme la recherche et pour
@@ -2165,6 +2290,7 @@ function endormir(id: string) {
 // de l'espace (ARB-65). La vue neuve prend la session que l'espace a à cet instant.
 function renouvelerVue(id: string, record: TabRecord, profilAvant = profilDeEspace(record.espace)) {
   if (record.view === pleinEcranPage) sortirPleinEcranPage(record.view)
+  if (peekOnglet === id) fermerPeek() // la page d'aperçu garderait l'ancienne session
   try {
     mainWindow?.contentView.removeChildView(record.view)
   } catch {
@@ -2551,6 +2677,7 @@ function createWindow(adresses: readonly string[] = []) {
     placerBarre()
     placerRechercheVue()
     placerAvisVue()
+    placerPeekVues()
   })
   // Comme un menu, un overlay se ferme quand la fenêtre perd le focus (Alt+Tab, clic dans une autre application).
   // F11 (ou tout autre retour de la fenêtre à la normale) pendant un plein écran de la page : la page en sort aussi.
@@ -2563,6 +2690,7 @@ function createWindow(adresses: readonly string[] = []) {
   // Avant que les vues des onglets disparaissent : la session écrite est celle que l'utilisateur ferme.
   mainWindow.on('close', () => sauvegardeSession.vider())
   mainWindow.on('closed', () => {
+    fermerPeek()
     mainWindow = null
     barreView = null
     apercuView = null
@@ -3283,6 +3411,7 @@ app.whenReady().then(() => {
     placerApercuVue()
     placerRechercheVue()
     placerAvisVue()
+    placerPeekVues()
   })
   // Poignée de la vue partagée (ARB-148) : l'interface (fenêtre ou barre) règle la part de la page de gauche, bornée ici.
   ipcMain.on('browser:set-split-ratio', (event, ratio) => {
@@ -3292,6 +3421,7 @@ app.whenReady().then(() => {
     placerApercuVue()
     placerRechercheVue()
     placerAvisVue()
+    placerPeekVues()
     broadcastState()
   })
   // Pop-ups bloquées (ARB-108) : l'icône (vue de la fenêtre ou de la barre) rouvre l'avis, sa vue seule autorise ou le ferme.
@@ -3330,6 +3460,14 @@ app.whenReady().then(() => {
   ipcMain.handle('browser:find-close', (event) => {
     exigerRecherche(event)
     fermerRecherche(true)
+  })
+
+  // Peek (ARB-147) : seule la vue de sa barre agit.
+  ipcMain.handle('browser:peek-action', (event, action) => {
+    if (!emetteurAutorise(event) || event.sender !== peekBarre?.webContents)
+      throw new Error('Émetteur IPC non autorisé')
+    if (!actionPeekValide(action)) throw new Error('Argument IPC invalide : action de Peek')
+    agirSurPeek(action)
   })
 
   createWindow(adressesAuLancement)

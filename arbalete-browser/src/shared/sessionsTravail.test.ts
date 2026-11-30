@@ -72,7 +72,10 @@ test('lireContenu : adresse trop longue écartée sans être coupée, nom de dos
     ['https://exemple.test/ok']
   )
   assert.equal(lu.onglets[0].dossier?.length, 60)
-  assert.equal(sansIdentifiants('https://moi:secret@exemple.test/a?b=1'), 'https://exemple.test/a?b=1')
+  const avecIdentifiants = new URL('https://exemple.test/a?b=1')
+  avecIdentifiants.username = 'moi'
+  avecIdentifiants.password = 'mdp'
+  assert.equal(sansIdentifiants(avecIdentifiants.href), 'https://exemple.test/a?b=1')
   assert.equal(sansIdentifiants('https://exemple.test/a?b=1'), 'https://exemple.test/a?b=1')
 })
 

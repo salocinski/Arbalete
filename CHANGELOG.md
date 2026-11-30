@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.45] - 2026-11-30
+
+### Ajouté
+- Image dans l’image (ARB-151) : le clic droit sur une vidéo propose « Image dans l’image ». La vidéo reste en fenêtre flottante quand on change d’onglet, et un second choix la ferme. La mise en veille des onglets saute un onglet dont une vidéo flotte, même muette.
+
+### Limites
+- Seule une vidéo du cadre principal est trouvée (pas dans un iframe). Le bouton d’image dans l’image des contrôles natifs n’est pas géré. Un onglet archivé ferme sa fenêtre flottante.
+
 ## [0.12.44.44] - 2026-11-28
 
 ### Ajouté

@@ -203,7 +203,14 @@ import {
 import { champsNouvelEspace, ordreApresDeplacement, type CouleurEspace, type Espace } from '../shared/espaces.ts'
 import { creerGestionnaire } from './gestionnaireTelechargements.ts'
 import { ARCHIVE_GARDEE_MAX, delaiArchivageValide, epinglesDabord, ongletsAArchiver } from '../shared/archivage.ts'
-import { delaiVeilleValide, memoireDesOnglets, ongletsAEndormir, type MemoireOnglets } from '../shared/veille.ts'
+import {
+  delaiVeilleValide,
+  enImageDansImageAvecDelai,
+  memoireDesOnglets,
+  ongletsAEndormir,
+  ongletsSansImageDansImage,
+  type MemoireOnglets
+} from '../shared/veille.ts'
 import { archiver, listerArchive, retirerDeLArchive } from './donnees/archive.ts'
 
 const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
@@ -886,16 +893,10 @@ function basculerImageDansImage(wc: Electron.WebContents, x: number, y: number) 
   })
 }
 
-// Vrai si la page de l'onglet a une vidéo en image dans l'image. Sans réponse en 2 s, on suppose que oui : mieux vaut ne pas
-// endormir qu'arrêter une vidéo.
+// Vrai si la page de l'onglet a une vidéo en image dans l'image (décision et délai de 2 s : `enImageDansImageAvecDelai`).
 function enImageDansImage(wc: Electron.WebContents): Promise<boolean> {
   if (wc.isDestroyed()) return Promise.resolve(false)
-  const delai = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 2000))
-  const sonde = wc.executeJavaScript('!!document.pictureInPictureElement').then(
-    (v) => v === true,
-    () => false
-  )
-  return Promise.race([sonde, delai])
+  return enImageDansImageAvecDelai(() => wc.executeJavaScript('!!document.pictureInPictureElement'), 2000)
 }
 
 function agirSurMenuPage(entree: EntreeMenuPage) {
@@ -2201,11 +2202,13 @@ async function endormirAnciens() {
     Date.now(),
     reglages.veilleMinutes
   )
-  for (const id of aEndormir) {
+  // Une vidéo en image dans l'image (ARB-151) peut être muette : son onglet ne s'endort pas, sa fenêtre flottante se fermerait.
+  const enPip = (id: string) => {
+    const record = tabs.get(id)
+    return record ? enImageDansImage(record.view.webContents) : Promise.resolve(true)
+  }
+  for (const id of await ongletsSansImageDansImage(aEndormir, enPip)) {
     try {
-      // Une vidéo en image dans l'image (ARB-151) peut être muette : son onglet ne s'endort pas, sa fenêtre flottante se fermerait.
-      const record = tabs.get(id)
-      if (!record || (await enImageDansImage(record.view.webContents))) continue
       endormir(id)
     } catch (erreur) {
       console.error('Onglet non mis en veille :', erreur)

@@ -1518,11 +1518,11 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "transverse-projet-open-source",
       "kind": "tache",
       "milestone": "EP-15",
-      "note": "Le tableau Arbalète Suivi est privé. Créer les labels (epic, type, priorité, good first issue), un GitHub Project, et migrer epics et tickets ouverts.\nCritère : Les tickets ouverts sont visibles publiquement\nAu moins 5 good first issue",
+      "note": "Le tableau Arbalète Suivi est privé. Créer les labels (epic, type, priorité, good first issue), un GitHub Project, et migrer epics et tickets ouverts.\nCritère : Les tickets ouverts sont visibles publiquement\nAu moins 5 good first issue\n\n[RESOLUTION 2026-12-01] Étiquettes créées (priorité, taille, epic, sécurité ; good first issue, help wanted et enhancement existaient). 13 issues publiques #169 à #181 : 8 cartes ouvertes qui s'adressent aux contributeurs (138, 140, 152, 153, 155, 156, 157, 159) et 5 cartes neuves ARB-165 à 169, good first issue tirées de limites déjà documentées (Ctrl+H historique, suppression d'une entrée d'historique, vider l'archive, modifier une note de cible, retirer l'autorisation de pop-ups). GitHub Project public « Arbalète : backlog » (https://github.com/users/salocinski/projects/1) lié au dépôt, avec les 13 issues. Cartes internes laissées hors du miroir : 90, 91 (dépôt déjà public), 141 (compte SignPath). Limites : le miroir est à tenir à la main, kanban.html reste la référence et aucun automatisme ne synchronise statuts et issues ; le numéro d'issue diffère du numéro de carte ; l'issue #169 (ARB-138) décrit une piste dont ARB-139 a déjà fait une partie ; les colonnes du Project sont celles par défaut (Todo, In Progress, Done), sans vue par epic.",
       "num": 90,
       "prio": "P2",
       "size": "M",
-      "status": "todo",
+      "status": "done",
       "title": "Publier le backlog dans GitHub Issues et Projects"
     },
     {
@@ -2094,7 +2094,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "phase-6-usage-quotidien",
       "kind": "tache",
       "milestone": "EP-14",
-      "note": "[Sécurité] Écart E2 de la revue de la checklist Electron (ARB-11, docs/securite/arb-11-checklist-electron.md), recommandation 18.\nProblème : l'interface empaquetée est servie en file:// (loadFile), et les onglets acceptent file: même quand une page le demande : will-navigate ne bloque que les schémas autres que http(s) et file. Faible : Chromium refuse déjà de faire naviguer une page http vers file:, mais ce n'est pas démontré dans l'app.\nPistes : (1) rapide : dans le will-navigate des onglets, n'accepter file: que si la page courante est elle-même en file: ; la saisie dans la barre d'adresse passe par loadURL du processus principal, qui ne déclenche pas will-navigate (à vérifier par un test). (2) propre : un protocole personnalisé (ex. arbalete://interface/) enregistré avec protocol.handle pour servir out/renderer ; adapter estUrlInterface, la CSP et les tests C16 et C17, qui visent un chemin file:.\nCritère : Une page http ne peut pas naviguer vers file:\nLa saisie d'une adresse file:// dans la barre d'adresse fonctionne toujours\nL'interface empaquetée n'est plus servie en file:// (piste 2)",
+      "note": "[Sécurité] Écart E2 de la revue de la checklist Electron (ARB-11, docs/securite/arb-11-checklist-electron.md), recommandation 18.\nProblème : l'interface empaquetée est servie en file:// (loadFile), et les onglets acceptent file: même quand une page le demande : will-navigate ne bloque que les schémas autres que http(s) et file. Faible : Chromium refuse déjà de faire naviguer une page http vers file:, mais ce n'est pas démontré dans l'app.\nPistes : (1) rapide : dans le will-navigate des onglets, n'accepter file: que si la page courante est elle-même en file: ; la saisie dans la barre d'adresse passe par loadURL du processus principal, qui ne déclenche pas will-navigate (à vérifier par un test). (2) propre : un protocole personnalisé (ex. arbalete://interface/) enregistré avec protocol.handle pour servir out/renderer ; adapter estUrlInterface, la CSP et les tests C16 et C17, qui visent un chemin file:.\nCritère : Une page http ne peut pas naviguer vers file:\nLa saisie d'une adresse file:// dans la barre d'adresse fonctionne toujours\nL'interface empaquetée n'est plus servie en file:// (piste 2)\nIssue publique : #169",
       "num": 138,
       "prio": "P2",
       "size": "M",
@@ -2118,7 +2118,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "phase-1-valider-le-socle",
       "kind": "tache",
       "milestone": "EP-02",
-      "note": "[Sécurité] Écart E4 de la revue de la checklist Electron (ARB-11, docs/securite/arb-11-checklist-electron.md), recommandations 13 et 14 en profondeur.\nProblème : aucun garde-fou global ; chaque vue (WebContentsView, pop-up) pose elle-même ses refus. Une future vue qui l'oublierait serait ouverte. Informationnel.\nPiste : un seul écouteur app.on('web-contents-created') qui pose par défaut setWindowOpenHandler(() => ({ action: 'deny' })) et bloque will-attach-webview. Les gestionnaires propres à chaque vue (onglets, pop-ups) s'y substituent ensuite : c'est voulu.\nCritère : Une vue sans réglage propre refuse l'ouverture de fenêtre\nLes ouvertures actuelles (onglets, pop-ups de connexion) fonctionnent comme avant",
+      "note": "[Sécurité] Écart E4 de la revue de la checklist Electron (ARB-11, docs/securite/arb-11-checklist-electron.md), recommandations 13 et 14 en profondeur.\nProblème : aucun garde-fou global ; chaque vue (WebContentsView, pop-up) pose elle-même ses refus. Une future vue qui l'oublierait serait ouverte. Informationnel.\nPiste : un seul écouteur app.on('web-contents-created') qui pose par défaut setWindowOpenHandler(() => ({ action: 'deny' })) et bloque will-attach-webview. Les gestionnaires propres à chaque vue (onglets, pop-ups) s'y substituent ensuite : c'est voulu.\nCritère : Une vue sans réglage propre refuse l'ouverture de fenêtre\nLes ouvertures actuelles (onglets, pop-ups de connexion) fonctionnent comme avant\nIssue publique : #170",
       "num": 140,
       "prio": "P3",
       "size": "S",
@@ -2280,7 +2280,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 152,
       "title": "Little Arc : fenêtre de navigation temporaire",
-      "note": "Doc P2-01. Fenêtre compacte pour liens externes, barre d'adresse, promotion en onglet ou fenêtre principale, règles de fermeture configurables.",
+      "note": "Doc P2-01. Fenêtre compacte pour liens externes, barre d'adresse, promotion en onglet ou fenêtre principale, règles de fermeture configurables.\nIssue publique : #171",
       "deps": [
         "ARB-143",
         "ARB-149"
@@ -2296,7 +2296,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 153,
       "title": "Assistant IA multi-provider contextuel",
-      "note": "Doc P2-02. Interface de providers local/distant, clés via stockage OS, résumé/explication/traduction/questions, données transmises affichées, annulation et limites. Décision technique à écrire avant.",
+      "note": "Doc P2-02. Interface de providers local/distant, clés via stockage OS, résumé/explication/traduction/questions, données transmises affichées, annulation et limites. Décision technique à écrire avant.\nIssue publique : #172",
       "deps": [],
       "epic": "realisation",
       "kind": "tache",
@@ -2325,7 +2325,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 155,
       "title": "Boosts : personnalisation par site (CSS, masquage)",
-      "note": "Doc P2-04. CSS et masquage d'éléments d'abord, scripts plus tard avec permissions explicites ; règles par domaine, désactivation immédiate, export/import.",
+      "note": "Doc P2-04. CSS et masquage d'éléments d'abord, scripts plus tard avec permissions explicites ; règles par domaine, désactivation immédiate, export/import.\nIssue publique : #173",
       "deps": [],
       "epic": "realisation",
       "kind": "tache",
@@ -2338,7 +2338,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 156,
       "title": "Synchronisation chiffrée entre appareils",
-      "note": "Doc P2-05. Chiffrement de bout en bout, conflits explicites, révocation d'appareil. Dépend des profils et de la sauvegarde ; architecture à trancher.",
+      "note": "Doc P2-05. Chiffrement de bout en bout, conflits explicites, révocation d'appareil. Dépend des profils et de la sauvegarde ; architecture à trancher.\nIssue publique : #174",
       "deps": [
         "ARB-143",
         "ARB-146"
@@ -2354,7 +2354,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 157,
       "title": "Live Folders : dossiers alimentés par des sources",
-      "note": "Doc P3-01. Commencer par RSS, API de connecteurs, pas de doublons, fréquence contrôlée, jetons en stockage sécurisé.",
+      "note": "Doc P3-01. Commencer par RSS, API de connecteurs, pas de doublons, fréquence contrôlée, jetons en stockage sécurisé.\nIssue publique : #175",
       "deps": [],
       "epic": "realisation",
       "kind": "tache",
@@ -2380,7 +2380,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 159,
       "title": "Aperçus d'applications web et connecteurs",
-      "note": "Doc P3-03. Widgets avec permissions explicites, un ou deux cas d'usage, fraîcheur affichée, déconnexion possible.",
+      "note": "Doc P3-03. Widgets avec permissions explicites, un ou deux cas d'usage, fraîcheur affichée, déconnexion possible.\nIssue publique : #176",
       "deps": [
         "ARB-157"
       ],
@@ -2463,6 +2463,71 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "prio": "P2",
       "size": "L",
       "status": "done",
+      "assigned_to": ""
+    },
+    {
+      "num": 165,
+      "title": "Ctrl+H ouvre le panneau Historique",
+      "note": "Raccourci manquant : le panneau Historique (ARB-52) ne s'ouvre que par le bouton de la barre latérale.\nPour commencer : les raccourcis sont traités par le processus principal (src/main/navigationClavier.ts, index.ts), car la page web ne doit pas les recevoir ; Ctrl+K ouvre la palette de la même façon (ouvrirPalette, index.ts).\nCritère : Ctrl+H ouvre le panneau Historique depuis la page, la barre et la fenêtre\nLa touche n'atteint pas la page\nUn test unitaire de navigationClavier.test.ts couvre le raccourci (AltGr écarté comme pour les autres)\nÉtiquette : good first issue\nIssue publique : #177",
+      "deps": [],
+      "epic": "transverse-projet-open-source",
+      "kind": "tache",
+      "milestone": "EP-15",
+      "prio": "P3",
+      "size": "S",
+      "status": "todo",
+      "assigned_to": ""
+    },
+    {
+      "num": 166,
+      "title": "Supprimer une entrée isolée de l'historique",
+      "note": "Aujourd'hui l'historique ne s'efface que par période (dernière heure, 24 h, 7 jours, tout). Ajouter un bouton de suppression sur une ligne du panneau Historique.\nPour commencer : src/main/donnees/historique.ts (effacerHistorique recalcule les compteurs, à réutiliser), components/HistoryPanel.tsx, canaux réservés à la vue de la barre (exigerBarre, index.ts).\nCritère : Une ligne se supprime sans toucher aux autres visites de la page\nLa page disparaît des suggestions et de la palette si elle n'a plus de visite\nL'identifiant reçu est validé côté processus principal\nTest unitaire dans donnees/historique.test.ts\nÉtiquette : good first issue\nIssue publique : #178",
+      "deps": [],
+      "epic": "transverse-projet-open-source",
+      "kind": "tache",
+      "milestone": "EP-15",
+      "prio": "P3",
+      "size": "S",
+      "status": "todo",
+      "assigned_to": ""
+    },
+    {
+      "num": 167,
+      "title": "Vider l'archive des onglets",
+      "note": "L'archive des onglets (ARB-64) se vide seulement un élément à la fois, en rouvrant ou retirant chaque page.\nPour commencer : src/main/donnees/archive.ts (retirerDeLArchive), components/ArchivePanel.tsx, confirmation en deux clics comme dans ClearDataForm.tsx.\nCritère : Un bouton « Vider l'archive » supprime tous les éléments après confirmation\nCanal réservé à la vue de la barre\nTest unitaire dans donnees/archive.test.ts\nÉtiquette : good first issue\nIssue publique : #179",
+      "deps": [],
+      "epic": "transverse-projet-open-source",
+      "kind": "tache",
+      "milestone": "EP-15",
+      "prio": "P3",
+      "size": "S",
+      "status": "todo",
+      "assigned_to": ""
+    },
+    {
+      "num": 168,
+      "title": "Modifier une note d'une cible",
+      "note": "Dans le panneau Cibles (ARB-158) une note se crée et se retire, mais ne se modifie pas.\nPour commencer : src/main/donnees/cibles.ts (ajouterElement, retirerElement), src/shared/cibles.ts (noteValide : 5000 caractères au plus), components/CiblesPanel.tsx, canal réservé à la vue de la barre.\nCritère : Une note existante se modifie en gardant sa place et sa date de création\nUn texte invalide ou vide est refusé comme à la création\nOn ne peut modifier que les éléments de type note\nTest unitaire dans donnees/cibles.test.ts\nÉtiquette : good first issue\nIssue publique : #180",
+      "deps": [],
+      "epic": "transverse-projet-open-source",
+      "kind": "tache",
+      "milestone": "EP-15",
+      "prio": "P3",
+      "size": "S",
+      "status": "todo",
+      "assigned_to": ""
+    },
+    {
+      "num": 169,
+      "title": "Retirer l'autorisation de pop-ups d'un site",
+      "note": "Un site autorisé à ouvrir des pop-ups sans geste (ARB-108) le reste pour toujours : aucun écran ne permet de revenir en arrière.\nPour commencer : src/main/donnees/popupsSites.ts (autoriserPopups, popupsAutorises, clé pref.popup.<hôte>), le panneau des permissions (components/PermissionsPanel.tsx) ou la section Paramètres, canal réservé à la vue de la barre.\nCritère : Les sites autorisés sont listés et chacun peut être retiré\nUne fois retiré, la page est de nouveau limitée aux ouvertures faites par un geste\nTest unitaire dans donnees/popupsSites.test.ts\nÉtiquette : good first issue\nIssue publique : #181",
+      "deps": [],
+      "epic": "transverse-projet-open-source",
+      "kind": "tache",
+      "milestone": "EP-15",
+      "prio": "P3",
+      "size": "S",
+      "status": "todo",
       "assigned_to": ""
     }
   ]

@@ -222,6 +222,21 @@ import {
   type MemoireOnglets
 } from '../shared/veille.ts'
 import { archiver, listerArchive, retirerDeLArchive } from './donnees/archive.ts'
+import {
+  creerSession,
+  dupliquerSession,
+  listerSessions,
+  lireSessionTravail,
+  renommerSession,
+  supprimerSession
+} from './donnees/sessionsTravail.ts'
+import {
+  ONGLETS_ROUVRIR_MAX,
+  ONGLETS_SESSION_MAX,
+  espaceCible,
+  sansIdentifiants,
+  type OngletSession
+} from '../shared/sessionsTravail.ts'
 
 const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
 // Icône lue sur disque : resources/ en développement, extraResources de l'installeur (hors app.asar) une fois empaquetée.
@@ -2452,6 +2467,80 @@ async function effacerSessionProfil(id: number) {
   await Promise.all([s.clearStorageData(), s.clearCache()])
 }
 
+// Sessions de travail nommées (ARB-154). Enregistrer garde les onglets web ouverts de tous les espaces (jamais ceux de l'espace
+// privé, ARB-164) avec leur espace, leur dossier, leur épinglage et la vue partagée ; rouvrir ajoute ces onglets à ceux déjà
+// ouverts, sans rien fermer ni écraser. shortcut: les onglets rouverts sont tous en chargement paresseux (seul l'actif de
+// l'espace affiché charge sa page), sans choix « tout charger tout de suite » ; l'historique de chaque onglet n'est pas gardé.
+function enregistrerSessionTravail(nom: unknown): number {
+  if (!base) throw new Error('Base indisponible')
+  const retenus = [...tabs.values()]
+    .filter((r) => !estEspacePrive(r.espace) && adresseWeb(r.data.url) && r.data.url.length <= 2048)
+    .slice(0, ONGLETS_SESSION_MAX)
+  if (!retenus.length) throw new Error('Aucun onglet web à enregistrer')
+  const nomsEspaces = new Map(espaces.map((e) => [e.id, e.nom]))
+  const nomsDossiers = new Map(dossiersOnglets.map((d) => [d.id, d.nom]))
+  const onglets = retenus.map(({ data, espace }): OngletSession => {
+    const nomEspace = espace === null ? undefined : nomsEspaces.get(espace)
+    const nomDossier = data.folder === undefined ? undefined : nomsDossiers.get(data.folder)
+    return {
+      url: sansIdentifiants(data.url),
+      titre: data.title.slice(0, 300),
+      ...(nomEspace ? { espace: nomEspace } : {}),
+      ...(data.pinned ? { epingle: true } : {}),
+      ...(nomDossier && !data.pinned ? { dossier: nomDossier } : {})
+    }
+  })
+  const g = retenus.findIndex((r) => r.data.id === partage?.gauche)
+  const d = retenus.findIndex((r) => r.data.id === partage?.droite)
+  return creerSession(base, nom, {
+    onglets,
+    ...(partage && g >= 0 && d >= 0 ? { partage: { g, d, r: ratioBorne(partage.ratio) } } : {})
+  })
+}
+
+function rouvrirSessionTravail(id: number) {
+  if (!base) throw new Error('Base indisponible')
+  if (estEspacePrive(espaceActif)) throw new Error('Une session ne se rouvre pas depuis un espace privé')
+  const contenu = lireSessionTravail(base, id)
+  if (!contenu) throw new Error('Session introuvable')
+  if (!contenu.onglets.length) throw new Error('Session vide')
+  // shortcut: plafond fixe ; chaque onglet crée une vue native tout de suite, au-delà le processus principal se fige.
+  if (tabs.size + contenu.onglets.length > ONGLETS_ROUVRIR_MAX)
+    throw new Error('Trop d’onglets ouverts pour rouvrir cette session')
+  const ids = contenu.onglets.map((onglet) => {
+    const espace = espaceCible(
+      onglet.espace,
+      espaces.filter((e) => !estEspacePrive(e.id)),
+      espaceActif
+    )
+    // Le dossier du même nom de l'espace est réutilisé, sinon créé : un dossier existant n'est jamais remplacé.
+    let dossier: number | undefined
+    if (onglet.dossier && !onglet.epingle && espace !== null) {
+      dossier = dossiersOnglets.find((d) => d.espace === espace && d.nom === onglet.dossier)?.id
+      if (dossier === undefined) {
+        // Un dossier impossible à créer ne doit pas laisser la réouverture à moitié faite : l'onglet va à la racine.
+        try {
+          dossier = creerDossierOnglet(base!, espace, onglet.dossier)
+          dossiersOnglets = lireDossiersOnglets(base!)
+        } catch {
+          dossier = undefined
+        }
+      }
+    }
+    return createTab(onglet.url, { titre: onglet.titre, espace: espace ?? undefined, epingle: onglet.epingle, dossier })
+  })
+  fermerOverlay()
+  const premier = ids.find((tabId) => tabs.get(tabId)?.espace === espaceActif)
+  if (premier) activerOnglet(premier)
+  const { partage: vue } = contenu
+  if (vue && !partage && tabs.get(ids[vue.g])?.espace === espaceActif && tabs.get(ids[vue.d])?.espace === espaceActif) {
+    partage = { gauche: ids[vue.g], droite: ids[vue.d], ratio: vue.r }
+    activerOnglet(ids[vue.g])
+  }
+  broadcastState()
+  activeRecord()?.view.webContents.focus()
+}
+
 // Profils (ARB-143, décision 0007). Écrits en base avant de changer l'état (une erreur remonte à l'appelant).
 function creerProfilUtilisateur(nom: string): number {
   if (!base) throw new Error('Base indisponible')
@@ -3398,6 +3487,34 @@ app.whenReady().then(() => {
   ipcMain.handle('browser:set-workspace-profile', (event, id, profil) => {
     exigerBarre(event)
     profilerEspaceUtilisateur(exigerEntier(id), exigerEntier(profil))
+  })
+  // Sessions de travail (ARB-154), vue de la barre seule ; les arguments sont validés ici, une erreur remonte à la modale.
+  ipcMain.handle('browser:list-work-sessions', (event) => {
+    exigerBarre(event)
+    return base ? listerSessions(base) : []
+  })
+  ipcMain.handle('browser:save-work-session', (event, nom) => {
+    exigerBarre(event)
+    return enregistrerSessionTravail(exigerTexte(nom))
+  })
+  ipcMain.handle('browser:rename-work-session', (event, id, nom) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    renommerSession(base, exigerEntier(id), exigerTexte(nom))
+  })
+  ipcMain.handle('browser:duplicate-work-session', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    dupliquerSession(base, exigerEntier(id))
+  })
+  ipcMain.handle('browser:delete-work-session', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    supprimerSession(base, exigerEntier(id))
+  })
+  ipcMain.handle('browser:restore-work-session', (event, id) => {
+    exigerBarre(event)
+    rouvrirSessionTravail(exigerEntier(id))
   })
   ipcMain.handle('browser:create-profile', (event, nom) => {
     exigerBarre(event)

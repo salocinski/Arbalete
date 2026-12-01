@@ -13,6 +13,7 @@ import { PROFIL_PRINCIPAL, nomProfilValide, type Profil } from '../../shared/pro
 import { MOTEUR_DEFAUT, modeleDe, urlRecherche, type ChoixMoteur } from '../../shared/moteurs'
 import { REGLAGES_DEFAUT, accueilValide, type Reglages } from '../../shared/reglages'
 import { delaiArchivageValide, type ElementArchive } from '../../shared/archivage'
+import { nomDeCopie, nomSessionValide, type SessionTravail } from '../../shared/sessionsTravail'
 import { delaiVeilleValide } from '../../shared/veille'
 import { basculerPartage, dansPartage, ratioBorne, type Partage } from '../../shared/vuePartagee'
 import { estActif, type Telechargement } from '../../shared/telechargements'
@@ -169,6 +170,21 @@ export function installPreviewApi(): boolean {
     { hote: 'meet.example.com', choix: { camera: 'autoriser', micro: 'autoriser' } },
     { hote: 'news.example.org', choix: { notifications: 'refuser', geolocalisation: 'refuser' } }
   ]
+  // Sessions de travail de l'aperçu (ARB-154) : gardées en mémoire (adresses seulement, sans espaces ni dossiers).
+  let sessionsTravail: (SessionTravail & { urls: string[] })[] = []
+  let prochaineSession = 1
+  const sessionDe = (id: number) => {
+    const session = sessionsTravail.find((s) => s.id === id)
+    if (!session) throw new Error('Session introuvable')
+    return session
+  }
+  const nomSessionLibre = (nom: string, sauf?: number) => {
+    const propre = nomSessionValide(nom)
+    if (!propre) throw new Error('Nom de session invalide')
+    if (sessionsTravail.some((s) => s.id !== sauf && s.nom.toLowerCase() === propre.toLowerCase()))
+      throw new Error('Une session porte déjà ce nom')
+    return propre
+  }
   // Archive de l'aperçu (ARB-64) : deux éléments d'exemple, sans archivage automatique (pas de minuterie d'onglets).
   let archive: ElementArchive[] = [
     { id: 1, url: 'https://example.com/', titre: 'Exemple', date: Date.now() - 3_600_000 },
@@ -654,6 +670,31 @@ export function installPreviewApi(): boolean {
       changerReglages({ ...reglages, veilleMinutes: minutes })
     },
     getMemory: async () => ({ mo: 0, enVeille: 0 }),
+    listWorkSessions: async () => sessionsTravail.map(({ urls: _urls, ...session }) => session).reverse(),
+    saveWorkSession: async (nom) => {
+      const propre = nomSessionLibre(nom)
+      const urls = tabs.map((tab) => tab.url)
+      const id = prochaineSession++
+      sessionsTravail.push({ id, nom: propre, creee: Date.now(), onglets: urls.length, urls })
+      return id
+    },
+    renameWorkSession: async (id, nom) => {
+      sessionDe(id).nom = nomSessionLibre(nom, id)
+    },
+    duplicateWorkSession: async (id) => {
+      const source = sessionDe(id)
+      const nom = nomDeCopie(
+        source.nom,
+        sessionsTravail.map((s) => s.nom)
+      )
+      sessionsTravail.push({ ...source, id: prochaineSession++, nom, creee: Date.now() })
+    },
+    deleteWorkSession: async (id) => {
+      sessionsTravail = sessionsTravail.filter((s) => s.id !== id)
+    },
+    restoreWorkSession: async (id) => {
+      for (const url of sessionDe(id).urls) createTab(url)
+    },
     listArchive: async () => archive.map((element) => ({ ...element })),
     restoreArchived: async (id) => {
       const element = archive.find((autre) => autre.id === id)

@@ -5410,3 +5410,84 @@ test('C110 : l’espace privé ne laisse aucune trace sur le disque et se ferme 
   }
   await expect.poll(async () => (await etat()).workspaces.some((e) => e.id === -1)).toBe(false)
 })
+
+test('C111 : sessions de travail : réservées à la barre, nom unique, enregistrer, dupliquer et rouvrir sans rien écraser', async () => {
+  const refuse = (promesse: Promise<unknown>) =>
+    promesse.then(
+      () => 'ok',
+      () => 'refuse'
+    )
+  // La fenêtre n'y touche pas.
+  expect(await refuse(ui.evaluate(() => window.arbalete.listWorkSessions()))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.saveWorkSession('C111 fenêtre')))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.restoreWorkSession(1)))).toBe('refuse')
+  // La barre refuse un nom vide ou un identifiant aberrant.
+  expect(
+    await barreUi.evaluate(() =>
+      Promise.all(
+        ['', '   ', 42, null].map((v) =>
+          window.arbalete.saveWorkSession(v as unknown as string).then(
+            () => 'ok',
+            () => 'refuse'
+          )
+        )
+      )
+    )
+  ).toEqual(['refuse', 'refuse', 'refuse', 'refuse'])
+  expect(
+    await barreUi.evaluate(() =>
+      Promise.all(
+        ['1', 1.5, NaN, null].map((v) =>
+          window.arbalete.restoreWorkSession(v as unknown as number).then(
+            () => 'ok',
+            () => 'refuse'
+          )
+        )
+      )
+    )
+  ).toEqual(['refuse', 'refuse', 'refuse', 'refuse'])
+
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html`)
+  const id = await barreUi.evaluate(() => window.arbalete.saveWorkSession('  C111 travail '))
+  try {
+    // Un nom pris (casse ignorée) est refusé : la première session reste intacte.
+    expect(await refuse(barreUi.evaluate(() => window.arbalete.saveWorkSession('c111 TRAVAIL')))).toBe('refuse')
+    const liste = (await barreUi.evaluate(() => window.arbalete.listWorkSessions())).filter((s) =>
+      s.nom.startsWith('C111')
+    )
+    expect(liste.map((s) => s.nom)).toEqual(['C111 travail'])
+    expect(liste[0].onglets).toBeGreaterThanOrEqual(1)
+    await barreUi.evaluate((i) => window.arbalete.duplicateWorkSession(i), id)
+    const noms = (await barreUi.evaluate(() => window.arbalete.listWorkSessions())).map((s) => s.nom)
+    expect(noms).toEqual(expect.arrayContaining(['C111 travail', 'C111 travail (copie)']))
+    expect(
+      await refuse(barreUi.evaluate((i) => window.arbalete.renameWorkSession(i, 'C111 travail (copie)'), id))
+    ).toBe('refuse')
+    // Rouvrir ajoute les onglets de la session à ceux déjà ouverts.
+    const avant = (await etat()).tabs.length
+    await barreUi.evaluate((i) => window.arbalete.restoreWorkSession(i), id)
+    // La session garde aussi les onglets des autres espaces : seuls ceux de l'espace affiché s'ajoutent à la liste.
+    await expect.poll(async () => (await etat()).tabs.length).toBeGreaterThan(avant)
+    expect((await etat()).tabs.length).toBeLessThanOrEqual(avant + liste[0].onglets)
+    // Depuis l'espace privé : rien n'est enregistré des onglets privés et rouvrir est refusé.
+    const publique = await barreUi.evaluate(() => window.arbalete.saveWorkSession('C111 avant privé'))
+    await barreUi.evaluate(() => window.arbalete.openPrivateSpace())
+    try {
+      await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html?c111prive`)
+      const prive = await barreUi.evaluate(() => window.arbalete.saveWorkSession('C111 privé'))
+      const lignes = await barreUi.evaluate(() => window.arbalete.listWorkSessions())
+      expect(lignes.find((s) => s.id === prive)?.onglets).toBe(lignes.find((s) => s.id === publique)?.onglets)
+      const avantPrive = (await etat()).tabs.length
+      expect(await refuse(barreUi.evaluate((i) => window.arbalete.restoreWorkSession(i), id))).toBe('refuse')
+      expect((await etat()).tabs.length).toBe(avantPrive)
+    } finally {
+      await ui.evaluate(() => window.arbalete.deleteWorkspace(-1))
+    }
+  } finally {
+    for (const s of await barreUi.evaluate(() => window.arbalete.listWorkSessions()))
+      if (s.nom.startsWith('C111')) await barreUi.evaluate((i) => window.arbalete.deleteWorkSession(i), s.id)
+  }
+  expect((await barreUi.evaluate(() => window.arbalete.listWorkSessions())).some((s) => s.nom.startsWith('C111'))).toBe(
+    false
+  )
+})

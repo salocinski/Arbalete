@@ -1486,7 +1486,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "num": 87,
       "prio": "P2",
       "size": "S",
-      "status": "todo",
+      "status": "done",
       "title": "Ajouter les modèles d'issues et de PR (.github)"
     },
     {
@@ -1494,7 +1494,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "transverse-projet-open-source",
       "kind": "tache",
       "milestone": "EP-15",
-      "note": "Ruleset main : suppression et force push bloqués, historique linéaire, PR obligatoire (0 approbation pour l'instant), conversations résolues. Squash merge seul, suppression auto des branches. Actions : approbation des contributeurs externes, jeton en lecture. Sécurité : Dependabot, secret scanning + push protection, signalement privé des failles. Activer Discussions.\nCritère : Un push direct sur main est refusé\nLe signalement privé de faille est actif",
+      "note": "Ruleset main : suppression et force push bloqués, historique linéaire, PR obligatoire (0 approbation pour l'instant), conversations résolues. Squash merge seul, suppression auto des branches. Actions : approbation des contributeurs externes, jeton en lecture. Sécurité : Dependabot, secret scanning + push protection, signalement privé des failles. Activer Discussions.\nCritère : Un push direct sur main est refusé\nLe signalement privé de faille est actif\n\n[RESOLUTION 2026-12-01] Modèles récupérés du commit e67a731 (cherry-pick) : formulaires « Signaler un bug » et « Proposer une fonctionnalité » (.github/ISSUE_TEMPLATE/bug.yml et feature.yml), config.yml (issues vides désactivées, liens Discussions et signalement privé de faille), pull_request_template.md dont la liste de vérifications suit CONTRIBUTING.md (typecheck, lint, format:check, test:unit, build, smoke si main ou IPC). Limites : le rendu de « New issue » ne se vérifie qu'après la fusion sur GitHub ; les étiquettes bug, fonctionnalité et à trier doivent exister dans le dépôt, sinon GitHub les ignore ; la page Discussions doit être activée pour que le lien serve.",
       "num": 88,
       "prio": "P1",
       "size": "S",

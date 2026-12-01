@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question ou discussion
+    url: https://github.com/salocinski/arbalete/discussions
+    about: Pour les questions et les idées encore floues, utilise les Discussions.
+  - name: Faille de sécurité
+    url: https://github.com/salocinski/arbalete/security/advisories/new
+    about: Signale les vulnérabilités en privé.

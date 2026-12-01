@@ -18,6 +18,7 @@ import { ClearDataForm } from './ClearDataForm'
 import { Modal } from './ui/Modal'
 import { SearchEngineSection } from './SearchEngineSection'
 import { ExtensionsSection } from './ExtensionsSection'
+import { RoutageSection } from './RoutageSection'
 import { Button } from './ui/Button'
 import { Input } from './ui/Input'
 
@@ -229,6 +230,10 @@ export function SettingsModal({ sidebar, onClose }: { sidebar: SidebarState; onC
             ? `Mémoire des pages : ${memoire.mo} Mo, ${memoire.enVeille} onglet(s) sans page chargée.`
             : 'Mémoire des pages : mesure en cours…'}
         </p>
+      </Section>
+
+      <Section titre="Routage des liens">
+        <RoutageSection />
       </Section>
 
       <Section titre="Extensions">

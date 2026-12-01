@@ -237,6 +237,8 @@ import {
   sansIdentifiants,
   type OngletSession
 } from '../shared/sessionsTravail.ts'
+import { ajouterRegle, activerRegle, deplacerRegle, lireRegles, supprimerRegle } from './donnees/reglesRoutage.ts'
+import { espaceRoute } from '../shared/routage.ts'
 
 const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
 // Icône lue sur disque : resources/ en développement, extraResources de l'installeur (hors app.asar) une fois empaquetée.
@@ -2541,6 +2543,30 @@ function rouvrirSessionTravail(id: number) {
   activeRecord()?.view.webContents.focus()
 }
 
+// Routage des liens (ARB-149) : un lien venu d'une autre application (lancement, second lancement) s'ouvre dans l'espace de la
+// première règle active qui lui correspond, sinon dans l'espace affiché. Seul un nouvel onglet est créé : aucune page déjà ouverte
+// n'est déplacée ni rechargée.
+// shortcut: seuls les liens d'autres applications sont routés, pas ceux que les pages ouvrent (target=_blank) ; à étendre si besoin.
+function ouvrirAdresseLancee(adresse: string) {
+  let cible: number | null = null
+  try {
+    cible = base ? espaceRoute(lireRegles(base), adresse) : null
+  } catch (erreur) {
+    console.error('Règles de routage illisibles :', erreur)
+  }
+  if (cible === null || cible === espaceActif || !espaces.some((e) => e.id === cible)) {
+    createTab(adresse)
+    return
+  }
+  // L'onglet naît dans l'espace visé et y devient l'onglet mémorisé : changerEspace l'affiche sans rouvrir ni charger un autre
+  // onglet, ni en créer un vide. Contrairement à un onglet restauré, sa première page est une visite.
+  const id = createTab(adresse, { titre: '', espace: cible })
+  const record = tabs.get(id)
+  if (record) record.adresseVisitee = null
+  dernierActif.set(cible, id)
+  changerEspace(cible)
+}
+
 // Profils (ARB-143, décision 0007). Écrits en base avant de changer l'état (une erreur remonte à l'appelant).
 function creerProfilUtilisateur(nom: string): number {
   if (!base) throw new Error('Base indisponible')
@@ -2880,7 +2906,7 @@ function createWindow(adresses: readonly string[] = []) {
   })
   // Les adresses du lancement s'ouvrent après la session restaurée, la dernière au premier plan (ARB-117, ARB-45).
   const restauree = restaurerSession()
-  if (adresses.length) adresses.forEach((adresse) => createTab(adresse))
+  if (adresses.length) adresses.forEach(ouvrirAdresseLancee)
   else if (!restauree || !ongletsVisibles().length) ongletDeDemarrage = createTab()
 }
 
@@ -3516,6 +3542,32 @@ app.whenReady().then(() => {
     exigerBarre(event)
     rouvrirSessionTravail(exigerEntier(id))
   })
+  // Routage des liens (ARB-149), vue de la barre seule ; les arguments sont validés ici, une erreur remonte à la section.
+  ipcMain.handle('browser:list-routing-rules', (event) => {
+    exigerBarre(event)
+    return base ? lireRegles(base) : []
+  })
+  ipcMain.handle('browser:add-routing-rule', (event, motif, espace) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    return ajouterRegle(base, exigerTexte(motif), exigerEntier(espace))
+  })
+  ipcMain.handle('browser:set-routing-rule-enabled', (event, id, actif) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    if (typeof actif !== 'boolean') throw new Error('Argument IPC invalide : actif')
+    activerRegle(base, exigerEntier(id), actif)
+  })
+  ipcMain.handle('browser:move-routing-rule', (event, id, sens) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    deplacerRegle(base, exigerEntier(id), exigerSens(sens))
+  })
+  ipcMain.handle('browser:delete-routing-rule', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    supprimerRegle(base, exigerEntier(id))
+  })
   ipcMain.handle('browser:create-profile', (event, nom) => {
     exigerBarre(event)
     return creerProfilUtilisateur(exigerTexte(nom))
@@ -3677,7 +3729,7 @@ app.whenReady().then(() => {
   createWindow(adressesAuLancement)
   app.on('second-instance', (_event, _argv, _dossier, donnees) => {
     if (!mainWindow) return
-    adressesLancees((donnees as { adresses?: unknown } | null)?.adresses).forEach((adresse) => createTab(adresse))
+    adressesLancees((donnees as { adresses?: unknown } | null)?.adresses).forEach(ouvrirAdresseLancee)
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
     mainWindow.focus()

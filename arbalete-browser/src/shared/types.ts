@@ -13,6 +13,7 @@ import type { DossierOnglet } from './dossiersOnglets'
 import type { ChoixSite, DemandePermission, PermissionSite, ReponsePermission, SitePermissions } from './permissions'
 import type { ElementArchive } from './archivage'
 import type { SessionTravail } from './sessionsTravail'
+import type { RegleRoutage } from './routage'
 import type { MemoireOnglets } from './veille'
 import type { PeriodeEffacement, TypeEffacement, VisiteHistorique } from './historique'
 
@@ -339,6 +340,14 @@ export type BrowserAPI = {
   duplicateWorkSession: (id: number) => Promise<void>
   deleteWorkSession: (id: number) => Promise<void>
   restoreWorkSession: (id: number) => Promise<void>
+  // Routage des liens (ARB-149) : un lien venu d'une autre application s'ouvre dans l'espace de la première règle active qui lui
+  // correspond (motif de domaine, de sous-domaines ou de chemin), sinon dans l'espace affiché. Un motif invalide ou déjà pris, un
+  // espace inconnu ou plus de 100 règles sont des erreurs. Vue de la barre seule.
+  listRoutingRules: () => Promise<RegleRoutage[]>
+  addRoutingRule: (motif: string, espace: number) => Promise<number>
+  setRoutingRuleEnabled: (id: number, actif: boolean) => Promise<void>
+  moveRoutingRule: (id: number, sens: -1 | 1) => Promise<void>
+  deleteRoutingRule: (id: number) => Promise<void>
   setArchiveDelay: (heures: number) => Promise<void>
   listArchive: () => Promise<ElementArchive[]>
   restoreArchived: (id: number) => Promise<void>

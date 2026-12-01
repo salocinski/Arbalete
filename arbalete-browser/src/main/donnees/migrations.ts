@@ -136,6 +136,15 @@ export const MIGRATIONS: readonly string[] = [
     cree_le INTEGER NOT NULL,
     onglets INTEGER NOT NULL,
     contenu TEXT NOT NULL
+  )`,
+  // 15 — Routage des liens (ARB-149) : une règle (motif, espace, active) par ligne, dans l'ordre de `position` ; un motif unique
+  // (casse ignorée), supprimée avec son espace.
+  `CREATE TABLE regle_routage (
+    id INTEGER PRIMARY KEY,
+    motif TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    espace INTEGER NOT NULL REFERENCES espace (id) ON DELETE CASCADE,
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    position INTEGER NOT NULL
   )`
 ]
 

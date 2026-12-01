@@ -14,6 +14,7 @@ import { MOTEUR_DEFAUT, modeleDe, urlRecherche, type ChoixMoteur } from '../../s
 import { REGLAGES_DEFAUT, accueilValide, type Reglages } from '../../shared/reglages'
 import { delaiArchivageValide, type ElementArchive } from '../../shared/archivage'
 import { nomDeCopie, nomSessionValide, type SessionTravail } from '../../shared/sessionsTravail'
+import { REGLES_MAX, motifValide, type RegleRoutage } from '../../shared/routage'
 import { delaiVeilleValide } from '../../shared/veille'
 import { basculerPartage, dansPartage, ratioBorne, type Partage } from '../../shared/vuePartagee'
 import { estActif, type Telechargement } from '../../shared/telechargements'
@@ -154,6 +155,9 @@ export function installPreviewApi(): boolean {
   // Profils de l'aperçu (ARB-143) : en mémoire, le principal d'abord.
   const profiles: Profil[] = [{ id: PROFIL_PRINCIPAL, nom: 'Principal' }]
   let nextProfileId = 2
+  // Règles de routage de l'aperçu (ARB-149) : en mémoire, sans effet sur les onglets.
+  let reglesRoutage: RegleRoutage[] = []
+  let prochaineRegle = 1
   let nextWorkspaceId = workspaces.length + 1
   let activeWorkspaceId = workspaces[0].id
   const lastActive = new Map<number, string>()
@@ -694,6 +698,31 @@ export function installPreviewApi(): boolean {
     },
     restoreWorkSession: async (id) => {
       for (const url of sessionDe(id).urls) createTab(url)
+    },
+    listRoutingRules: async () => reglesRoutage.map((regle) => ({ ...regle })),
+    addRoutingRule: async (motif, espace) => {
+      const propre = motifValide(motif)
+      if (!propre) throw new Error('Motif invalide')
+      if (!workspaces.some((w) => w.id === espace)) throw new Error('Espace inconnu')
+      if (reglesRoutage.some((r) => r.motif === propre)) throw new Error('Une règle porte déjà ce motif')
+      if (reglesRoutage.length >= REGLES_MAX) throw new Error(`${REGLES_MAX} règles au plus`)
+      const id = prochaineRegle++
+      reglesRoutage.push({ id, motif: propre, espace, actif: true })
+      return id
+    },
+    setRoutingRuleEnabled: async (id, actif) => {
+      const regle = reglesRoutage.find((r) => r.id === id)
+      if (regle) regle.actif = actif
+    },
+    moveRoutingRule: async (id, sens) => {
+      const index = reglesRoutage.findIndex((r) => r.id === id)
+      const voisin = reglesRoutage[index + sens]
+      if (index === -1 || !voisin) return
+      reglesRoutage[index + sens] = reglesRoutage[index]
+      reglesRoutage[index] = voisin
+    },
+    deleteRoutingRule: async (id) => {
+      reglesRoutage = reglesRoutage.filter((r) => r.id !== id)
     },
     listArchive: async () => archive.map((element) => ({ ...element })),
     restoreArchived: async (id) => {

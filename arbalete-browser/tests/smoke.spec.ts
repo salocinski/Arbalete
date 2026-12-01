@@ -5491,3 +5491,68 @@ test('C111 : sessions de travail : réservées à la barre, nom unique, enregist
     false
   )
 })
+
+test('C112 : routage des liens : réservé à la barre, motif et espace validés, règles ajoutées, ordonnées et retirées', async () => {
+  const refuse = (promesse: Promise<unknown>) =>
+    promesse.then(
+      () => 'ok',
+      () => 'refuse'
+    )
+  // La fenêtre n'y touche pas.
+  expect(await refuse(ui.evaluate(() => window.arbalete.listRoutingRules()))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.addRoutingRule('c112.test', 1)))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.deleteRoutingRule(1)))).toBe('refuse')
+  // La barre refuse un motif, un espace, un identifiant ou un sens aberrants.
+  expect(
+    await barreUi.evaluate(() =>
+      Promise.all(
+        [
+          ['', 1],
+          ['exem ple', 1],
+          ['c112.test', 999999],
+          ['c112.test', 1.5],
+          [42, 1]
+        ].map(([motif, espace]) =>
+          window.arbalete.addRoutingRule(motif as string, espace as number).then(
+            () => 'ok',
+            () => 'refuse'
+          )
+        )
+      )
+    )
+  ).toEqual(['refuse', 'refuse', 'refuse', 'refuse', 'refuse'])
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.moveRoutingRule(1, 2 as unknown as 1)))).toBe('refuse')
+  expect(
+    await refuse(barreUi.evaluate(() => window.arbalete.setRoutingRuleEnabled(1, 'oui' as unknown as boolean)))
+  ).toBe('refuse')
+
+  const espace = (await etat()).activeWorkspaceId as number
+  const un = await barreUi.evaluate((e) => window.arbalete.addRoutingRule('  C112-Un.test ', e), espace)
+  const deux = await barreUi.evaluate((e) => window.arbalete.addRoutingRule('*.c112-deux.test/docs', e), espace)
+  try {
+    expect(await refuse(barreUi.evaluate((e) => window.arbalete.addRoutingRule('c112-UN.test', e), espace))).toBe(
+      'refuse'
+    )
+    const liste = () =>
+      barreUi.evaluate(() =>
+        window.arbalete
+          .listRoutingRules()
+          .then((l) => l.filter((r) => r.motif.startsWith('c112') || r.motif.includes('c112')))
+      )
+    expect((await liste()).map((r) => [r.id, r.motif, r.actif])).toEqual([
+      [un, 'c112-un.test', true],
+      [deux, '*.c112-deux.test/docs', true]
+    ])
+    await barreUi.evaluate((i) => window.arbalete.moveRoutingRule(i, -1), deux)
+    await barreUi.evaluate((i) => window.arbalete.setRoutingRuleEnabled(i, false), un)
+    expect((await liste()).map((r) => [r.id, r.actif])).toEqual([
+      [deux, true],
+      [un, false]
+    ])
+  } finally {
+    for (const i of [un, deux]) await barreUi.evaluate((x) => window.arbalete.deleteRoutingRule(x), i)
+  }
+  expect((await barreUi.evaluate(() => window.arbalete.listRoutingRules())).some((r) => r.motif.includes('c112'))).toBe(
+    false
+  )
+})

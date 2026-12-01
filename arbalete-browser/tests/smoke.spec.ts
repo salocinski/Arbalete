@@ -61,6 +61,8 @@ const pages: Record<string, string> = {
       setInterval(() => { x.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); x.fillRect(0, 0, 320, 180) }, 50)
       document.getElementById('v').srcObject = c.captureStream(20)
     </script>`,
+  // Page sans aucune feuille de style (ARB-128) : elle garde le rendu par défaut du navigateur dans les deux thèmes.
+  '/page-styles.html': '<!doctype html><title>Page styles</title><p>styles par défaut</p>',
   // Favicon data: de 1 pixel (ARB-35) ; page-b n'en déclare pas.
   '/page-icone.html': `<!doctype html><title>Page icône</title>
     <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==">`
@@ -5555,4 +5557,116 @@ test('C112 : routage des liens : réservé à la barre, motif et espace validés
   expect((await barreUi.evaluate(() => window.arbalete.listRoutingRules())).some((r) => r.motif.includes('c112'))).toBe(
     false
   )
+})
+
+// Couleur la plus fréquente d'une capture (ARB-128) : relevée sur le bitmap BGRA d'une WebContents, un pixel sur quatre.
+function couleurDominante(vue: 'barre' | 'page') {
+  return app.evaluate(
+    async ({ webContents }, [cible, origine]) => {
+      const w = webContents
+        .getAllWebContents()
+        .find((c) => (cible === 'barre' ? c.getURL().includes('vue=barre') : c.getURL().startsWith(origine)))
+      if (!w) return null
+      const image = await w.capturePage()
+      const { width, height } = image.getSize()
+      const octets = image.toBitmap()
+      const compte = new Map<string, number>()
+      for (let i = 0; i < width * height; i += 4) {
+        const cle = `#${[2, 1, 0].map((k) => octets[i * 4 + k].toString(16).padStart(2, '0')).join('')}`
+        compte.set(cle, (compte.get(cle) ?? 0) + 1)
+      }
+      return [...compte.entries()].sort((a, b) => b[1] - a[1])[0][0]
+    },
+    [vue, origine] as [string, string]
+  )
+}
+
+function enHex(couleurCss: string) {
+  const [r, g, b] = couleurCss.match(/\d+/g)!.map(Number)
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`
+}
+
+test('C113 : captures Dark et Light : la barre prend la couleur de son thème, une page web garde ses styles par défaut', async () => {
+  await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-styles.html`)
+  await expect.poll(async () => ongletActif(await etat())?.url).toBe(`${origine}/page-styles.html`)
+  await epinglerBarre(true)
+  const referencePage = { fond: 'rgba(0, 0, 0, 0)', texte: 'rgb(0, 0, 0)', capture: '#ffffff' }
+  const styles = () =>
+    app.evaluate(({ webContents }, o) => {
+      const w = webContents.getAllWebContents().find((c) => c.getURL().startsWith(o))!
+      return w.executeJavaScript(
+        `(() => { const s = getComputedStyle(document.body); return { fond: s.backgroundColor, texte: s.color, sombre: matchMedia('(prefers-color-scheme: dark)').matches } })()`
+      ) as Promise<{ fond: string; texte: string; sombre: boolean }>
+    }, origine)
+  try {
+    const schemas: boolean[] = [] // prefers-color-scheme vu par la page
+    const relevees: Record<string, { barre: string | null; page: string | null }> = {}
+    for (const theme of ['dark', 'light'] as const) {
+      await ui.evaluate((choix) => window.arbalete.setTheme(choix), theme)
+      await expect.poll(() => barreUi.locator('html').getAttribute('data-theme')).toBe(theme)
+      // La couleur attendue est celle du token, lue dans l'interface (aucune valeur codée ici).
+      const attendue = enHex(
+        await barreUi.evaluate(() => getComputedStyle(document.querySelector('.sidebar')!).backgroundColor)
+      )
+      await expect.poll(() => couleurDominante('barre')).toBe(attendue)
+      relevees[theme] = { barre: attendue, page: await couleurDominante('page') }
+      // La page web ne reçoit ni les tokens ni un fond : son rendu est celui du navigateur dans les deux thèmes.
+      expect(relevees[theme].page).toBe(referencePage.capture)
+      const s = await styles()
+      expect([s.fond, s.texte]).toEqual([referencePage.fond, referencePage.texte])
+      schemas.push(s.sombre)
+    }
+    expect(relevees.dark.barre).not.toBe(relevees.light.barre)
+    // Le thème de l'interface n'est pas celui que voit la page : elle suit le système, pas le choix fait dans Arbalète.
+    expect(schemas[0]).toBe(schemas[1])
+  } finally {
+    await ui.evaluate(() => window.arbalete.setTheme('system'))
+    await epinglerBarre(false)
+  }
+})
+
+// Parcours clavier d'une page d'interface (ARB-128) : Tab depuis le début du document jusqu'à son retour au premier élément,
+// chaque élément focalisé devant porter un repère visible (contour, ombre, ou champ englobant focalisé).
+async function parcoursTab(page: Page) {
+  await page.evaluate(() => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    window.scrollTo(0, 0)
+  })
+  const vus: { nom: string; visible: boolean }[] = []
+  for (let i = 0; i < 300; i++) {
+    await page.keyboard.press('Tab')
+    const courant = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el || el === document.body) return null
+      const repere = (cible: Element) => {
+        const s = getComputedStyle(cible)
+        return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none'
+      }
+      const champ = el.closest('.ui-field')
+      const nom = el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent?.trim().slice(0, 30) ?? ''
+      return { nom: `${el.tagName.toLowerCase()} ${nom}`.trim(), visible: repere(el) || (!!champ && repere(champ)) }
+    })
+    if (!courant) break
+    if (vus.some((v) => v.nom === courant.nom) && vus.length > 1 && courant.nom === vus[0].nom) break
+    vus.push(courant)
+  }
+  return vus
+}
+
+test('C114 : la navigation au clavier atteint la barre latérale et la barre de contrôle, chaque élément focalisé est visible', async () => {
+  await epinglerBarre(true)
+  try {
+    const barre = await parcoursTab(barreUi)
+    const controle = await parcoursTab(ui)
+    // Les commandes de chaque barre sont toutes dans l'ordre de tabulation.
+    expect(barre.map((v) => v.nom)).toEqual(
+      expect.arrayContaining(['button Rechercher (Ctrl K)', 'button Favoris', 'button Historique', 'button Paramètres'])
+    )
+    expect(controle.map((v) => v.nom)).toEqual(
+      expect.arrayContaining(['button Recharger', 'input Adresse ou recherche', 'button Thème : changer le mode'])
+    )
+    expect([...barre, ...controle].filter((v) => !v.visible).map((v) => v.nom)).toEqual([])
+  } finally {
+    await epinglerBarre(false)
+  }
 })

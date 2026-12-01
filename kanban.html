@@ -1974,11 +1974,11 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "phase-6-usage-quotidien",
       "kind": "tache",
       "milestone": "EP-14",
-      "note": "Référentiel §16 phase 5 et §17 : vérifier automatiquement les deux thèmes (captures de référence), la navigation clavier et le focus visible, le redimensionnement Windows, et qu'aucune règle CSS de l'interface n'atteint les pages web.\nCritère : Captures Dark et Light comparées en test\nParcours clavier de la barre latérale et de la barre de contrôle\nUne page de test garde ses styles par défaut quel que soit le thème",
+      "note": "Référentiel §16 phase 5 et §17 : vérifier automatiquement les deux thèmes (captures de référence), la navigation clavier et le focus visible, le redimensionnement Windows, et qu'aucune règle CSS de l'interface n'atteint les pages web.\nCritère : Captures Dark et Light comparées en test\nParcours clavier de la barre latérale et de la barre de contrôle\nUne page de test garde ses styles par défaut quel que soit le thème\n\n[RESOLUTION 2026-12-01] Contrastes WCAG des deux thèmes vérifiés en test unitaire (contrastes.test.ts) ; smoke C113 : couleur de la barre latérale par thème relevée sur une capture (capturePage, couleur dominante, sans image de référence) et page web sans style gardant son rendu par défaut dans les deux thèmes ; smoke C114 : parcours Tab de la barre latérale et de la fenêtre, repère de focus visible partout. Limites : pas de comparaison pixel à pixel, pas de test du redimensionnement Windows, ni des menus et modales ni de la zone de page.",
       "num": 128,
       "prio": "P3",
       "size": "M",
-      "status": "todo",
+      "status": "done",
       "title": "Tests de thèmes et d'accessibilité de l'interface"
     },
     {

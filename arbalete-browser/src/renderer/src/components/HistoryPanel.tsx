@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Clock, Search } from 'lucide-react'
+import { Clock, Search, Trash2 } from 'lucide-react'
 import { grouperParJour, type VisiteHistorique } from '../../../shared/historique'
 import { Modal } from './ui/Modal'
 import { ClearDataForm } from './ClearDataForm'
+import { IconButton } from './ui/IconButton'
 import { Input } from './ui/Input'
 
 const heure = (date: number) => new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -58,18 +59,29 @@ export function HistoryPanel({ onClose }: { onClose: () => void }) {
           <section key={jour} aria-label={jour}>
             <h3 className="history-day">{jour}</h3>
             {duJour.map((visite) => (
-              <button
-                key={`${visite.url}:${visite.date}`}
-                type="button"
-                className="suggestion"
-                data-testid="history-item"
-                onClick={() => ouvrir(visite.url)}
-              >
-                <Clock size={14} className="muted-icon" aria-hidden="true" />
-                <span className="suggestion-title">{visite.titre || visite.url}</span>
-                <span className="suggestion-url">{visite.titre ? visite.url : ''}</span>
-                <time className="history-time">{heure(visite.date)}</time>
-              </button>
+              <div key={`${visite.url}:${visite.date}`} className="history-row">
+                <button
+                  type="button"
+                  className="suggestion"
+                  data-testid="history-item"
+                  onClick={() => ouvrir(visite.url)}
+                >
+                  <Clock size={14} className="muted-icon" aria-hidden="true" />
+                  <span className="suggestion-title">{visite.titre || visite.url}</span>
+                  <span className="suggestion-url">{visite.titre ? visite.url : ''}</span>
+                  <time className="history-time">{heure(visite.date)}</time>
+                </button>
+                <IconButton
+                  title="Supprimer cette ligne de l’historique"
+                  data-testid="history-delete"
+                  onClick={() => {
+                    const fini = () => setRafraichir((n) => n + 1)
+                    void window.arbalete.deleteHistoryEntry(visite.url, visite.date).then(fini, fini)
+                  }}
+                >
+                  <Trash2 size={14} />
+                </IconButton>
+              </div>
             ))}
           </section>
         ))}

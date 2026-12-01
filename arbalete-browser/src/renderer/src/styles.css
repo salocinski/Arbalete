@@ -286,3 +286,13 @@ kbd { color: var(--color-text-secondary); font: 10px var(--font-ui); border: 1px
 /* Cibles (ARB-158) : vignette d'une capture dans la liste d'un tableau. */
 .cible-element { flex-wrap: wrap; }
 .cible-vignette { width: 100%; max-height: 160px; object-fit: cover; border-radius: var(--radius-md); }
+
+/* Ligne de l'historique avec son bouton de suppression (ARB-166). */
+.history-row {
+  display: flex;
+  align-items: center;
+}
+.history-row .suggestion {
+  flex: 1;
+  min-width: 0;
+}

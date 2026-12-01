@@ -554,6 +554,7 @@ export function installPreviewApi(): boolean {
     choosePalette: async () => undefined,
     // Pas d'historique dans l'aperçu : il vit dans la base du processus principal (ARB-52).
     searchHistory: async () => [],
+    deleteHistoryEntry: async () => undefined,
     // Pas de dossiers dans l'aperçu : la liste des favoris vit dans la base du processus principal (ARB-48).
     listFavorites: async () => ({ dossiers: [], favoris: [] }),
     createFavoriteFolder: async () => undefined,
@@ -637,6 +638,8 @@ export function installPreviewApi(): boolean {
     resetSitePermissions: async (hote) => {
       sitesPermissions = sitesPermissions.filter((site) => site.hote !== hote)
     },
+    listPopupSites: async () => ['exemple.fr'],
+    removePopupSite: async () => undefined,
     allowPopups: async () => undefined,
     closePopupNotice: async () => undefined,
     showTooltip: async () => undefined,
@@ -746,6 +749,13 @@ export function installPreviewApi(): boolean {
         })
       }
     },
+    updateTargetNote: async (id, texte) => {
+      const note = noteValide(texte)
+      if (!note) throw new Error('Note vide ou trop longue')
+      const element = cibles.flatMap((c) => c.elements).find((e) => e.id === id && e.type === 'note')
+      if (!element) throw new Error("Cet élément n'est pas une note")
+      element.texte = note
+    },
     removeTargetItem: async (id) => {
       for (const c of cibles) c.elements = c.elements.filter((e) => e.id !== id)
     },
@@ -780,6 +790,9 @@ export function installPreviewApi(): boolean {
       reglesRoutage = reglesRoutage.filter((r) => r.id !== id)
     },
     listArchive: async () => archive.map((element) => ({ ...element })),
+    clearArchive: async () => {
+      archive = []
+    },
     restoreArchived: async (id) => {
       const element = archive.find((autre) => autre.id === id)
       if (!element) return

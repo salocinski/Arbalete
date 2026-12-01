@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Archive } from 'lucide-react'
 import { grouperParJour } from '../../../shared/historique'
 import type { ElementArchive } from '../../../shared/archivage'
+import { Button } from './ui/Button'
 import { Modal } from './ui/Modal'
 
 // Panneau Archive (ARB-64) : modale de la couche d'overlays, sur le modèle de l'historique. Les onglets rangés par le délai
@@ -24,6 +25,17 @@ export function ArchivePanel({ onClose }: { onClose: () => void }) {
     }
   }, [])
   const jours = useMemo(() => grouperParJour(elements ?? []), [elements])
+  // Deux clics, comme l'effacement de l'historique : le premier demande confirmation, le second vide l'archive (ARB-167).
+  const [confirme, setConfirme] = useState(false)
+  const vider = () => {
+    if (!confirme) {
+      setConfirme(true)
+      return
+    }
+    setConfirme(false)
+    const fini = () => setElements([])
+    void window.arbalete.clearArchive().then(fini, () => setElements(null))
+  }
   return (
     <Modal className="palette history" label="Onglets archivés" onClose={onClose}>
       <div className="palette-liste">
@@ -47,6 +59,11 @@ export function ArchivePanel({ onClose }: { onClose: () => void }) {
           </section>
         ))}
       </div>
+      {elements && elements.length > 0 && (
+        <Button variant="destructive" size="sm" data-testid="archive-clear" onClick={vider}>
+          {confirme ? 'Confirmer : vider l’archive' : 'Vider l’archive'}
+        </Button>
+      )}
     </Modal>
   )
 }

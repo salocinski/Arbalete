@@ -2470,14 +2470,14 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 165,
       "title": "Ctrl+H ouvre le panneau Historique",
-      "note": "Raccourci manquant : le panneau Historique (ARB-52) ne s'ouvre que par le bouton de la barre latérale.\nPour commencer : les raccourcis d'Arbalète sont traités par le processus principal, car la page web ne doit pas les recevoir : dans src/main/index.ts, la fonction qui associe une touche à une action (Ctrl+K y appelle ouvrirPalette, Ctrl+Maj+B bascule la barre) ; ceux des onglets sont dans src/main/navigationClavier.ts.\nCritère : Ctrl+H ouvre le panneau Historique depuis la page, la barre et la fenêtre\nLa touche n'atteint pas la page\nUn test unitaire de navigationClavier.test.ts couvre le raccourci (AltGr écarté comme pour les autres)\nÉtiquette : good first issue\nIssue publique : #177",
+      "note": "Raccourci manquant : le panneau Historique (ARB-52) ne s'ouvre que par le bouton de la barre latérale.\nPour commencer : les raccourcis d'Arbalète sont traités par le processus principal, car la page web ne doit pas les recevoir : dans src/main/index.ts, la fonction qui associe une touche à une action (Ctrl+K y appelle ouvrirPalette, Ctrl+Maj+B bascule la barre) ; ceux des onglets sont dans src/main/navigationClavier.ts.\nCritère : Ctrl+H ouvre le panneau Historique depuis la page, la barre et la fenêtre\nLa touche n'atteint pas la page\nUn test unitaire de navigationClavier.test.ts couvre le raccourci (AltGr écarté comme pour les autres)\nÉtiquette : good first issue\nIssue publique : #177\n\n[RESOLUTION 2026-12-01] [RESOLUTION 2026-12-01] Ctrl+H ouvre le panneau Historique (ouvrirHistorique, drapeau tenu par le processus principal, canaux browser:get-history-panel / history-panel). PR #184 (https://github.com/salocinski/Arbalete/pull/184), v0.12.44.49. Preuves : typecheck, lint, format, tests unitaires et smoke complet verts ; test Playwright C116 (12 répétitions avec C82 : 48/48). Non vérifié : clavier AZERTY réel, QA exploratoire gstack inapplicable à Electron (risque accepté), correctif final non relu par sous-agent.",
       "deps": [],
       "epic": "transverse-projet-open-source",
       "kind": "tache",
       "milestone": "EP-15",
       "prio": "P3",
       "size": "S",
-      "status": "doing",
+      "status": "done",
       "assigned_to": ""
     },
     {

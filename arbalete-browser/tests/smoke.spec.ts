@@ -5005,6 +5005,25 @@ test('C102 : le panneau règle et efface les permissions des sites, la fenêtre 
   await expect.poll(() => barreUi.evaluate(() => window.arbalete.getPermissionsPanel())).toBe(false)
 })
 
+// Value: protects=Ctrl+H ouvre le panneau Historique depuis la page, Échap le ferme; fails_when=Ctrl+H sans effet, panneau absent, overlay resté ouvert; why_new=aucun test n'ouvre l'historique au clavier; seam=none; no_claim=clavier AZERTY réel, contenu du panneau (tests unitaires)
+test('C116 : Ctrl+H ouvre le panneau Historique, Échap le ferme, il remplace la palette ouverte', async () => {
+  const overlay = () => barreUi.evaluate(() => window.arbalete.getOverlay())
+  await presserSur('onglet', 'H', ['control'])
+  await expect.poll(overlay).toBe(true)
+  await expect(barreUi.getByRole('dialog', { name: 'Historique' })).toBeVisible()
+  await presserSur('onglet', 'Escape', [])
+  await expect.poll(overlay).toBe(false)
+
+  // Comme tout raccourci (ARB-39), Ctrl+H ferme l'overlay ouvert (la palette) avant d'agir : l'historique la remplace.
+  await presserSur('onglet', 'K', ['control'])
+  await expect.poll(overlay).toBe(true)
+  await presserSur('onglet', 'H', ['control'])
+  await expect(barreUi.getByRole('dialog', { name: 'Historique' })).toBeVisible()
+  await expect(barreUi.getByRole('combobox', { name: 'Rechercher' })).toHaveCount(0)
+  await presserSur('onglet', 'Escape', [])
+  await expect.poll(overlay).toBe(false)
+})
+
 test('C103 : la sauvegarde complète et l’import en deux temps ne se pilotent que depuis la vue de la barre', async () => {
   // Les boîtes de fichier système restent manuelles : on vérifie le refus de la fenêtre et la validation des arguments.
   await expect(ui.evaluate(() => window.arbalete.exportData(true))).rejects.toThrow()

@@ -547,6 +547,8 @@ export function installPreviewApi(): boolean {
     // Pas de palette dans l'aperçu : elle suit la couche d'overlays du processus principal (ARB-67).
     getPalette: async () => null,
     onPalette: () => () => undefined,
+    getHistoryPanel: async () => false,
+    onHistoryPanel: () => () => undefined,
     openPalette: async () => undefined,
     searchPalette: async () => undefined,
     choosePalette: async () => undefined,

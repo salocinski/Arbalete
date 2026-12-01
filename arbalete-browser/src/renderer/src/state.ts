@@ -163,6 +163,19 @@ export function usePermissionsPanel(): boolean {
   return ouvert
 }
 
+// Panneau Historique ouvert par Ctrl+H (ARB-165) : tenu par le processus principal, relu au chargement de la vue.
+export function useHistoryPanel(): boolean {
+  const [ouvert, setOuvert] = useState(false)
+  useEffect(() => {
+    void window.arbalete
+      .getHistoryPanel()
+      .then(setOuvert)
+      .catch(() => {})
+    return window.arbalete.onHistoryPanel(setOuvert)
+  }, [])
+  return ouvert
+}
+
 // Invite de permission d'un site (ARB-15) : null tant qu'aucun site n'en demande.
 export function usePermissionRequest(): DemandePermission | null {
   const [demande, setDemande] = useState<DemandePermission | null>(null)

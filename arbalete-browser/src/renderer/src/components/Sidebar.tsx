@@ -24,7 +24,7 @@ import {
 } from '../../../shared/barre'
 import type { BrowserState, SidebarState } from '../../../shared/types'
 import { LIBELLES_MENU_PAGE } from '../../../shared/menuPage'
-import { useDownloads, useOverlay, usePageMenu, usePermissionsPanel } from '../state'
+import { useDownloads, useHistoryPanel, useOverlay, usePageMenu, usePermissionsPanel } from '../state'
 import { ColorModal } from './ColorModal'
 import { ProfilesModal } from './ProfilesModal'
 import { DownloadsOverlay } from './DownloadsOverlay'
@@ -189,6 +189,7 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
         () => setPanneauHistorique(false)
       )
   }
+  const historiqueClavier = useHistoryPanel()
   // Panneau des onglets archivés (ARB-64) : modale centrée, comme l'historique.
   const [panneauArchive, setPanneauArchive] = useState(false)
   const ouvrirArchive = () => {
@@ -544,7 +545,7 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
         />
       )}
       {overlay && panneauFavoris && <FavoritesPanel onClose={fermerOverlay} />}
-      {overlay && panneauHistorique && <HistoryPanel onClose={fermerOverlay} />}
+      {overlay && (panneauHistorique || historiqueClavier) && <HistoryPanel onClose={fermerOverlay} />}
       {overlay && panneauArchive && <ArchivePanel onClose={fermerOverlay} />}
       {overlay && panneauSessions && <WorkSessionsPanel onClose={fermerOverlay} />}
       {overlay && panneauCibles && <CiblesPanel onClose={fermerOverlay} />}

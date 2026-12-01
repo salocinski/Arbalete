@@ -1482,11 +1482,11 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "transverse-projet-open-source",
       "kind": "tache",
       "milestone": "EP-15",
-      "note": "Les modèles .github n'ont pas été inclus dans la PR #2 (commit e67a731 non poussé avant la fusion). Les récupérer avec git cherry-pick e67a731 sur la branche arb-93-audit-securite, puis PR.\nCritère : « New issue » propose les formulaires Bug et Fonctionnalité",
+      "note": "Les modèles .github n'ont pas été inclus dans la PR #2 (commit e67a731 non poussé avant la fusion). Les récupérer avec git cherry-pick e67a731 sur la branche arb-93-audit-securite, puis PR.\nCritère : « New issue » propose les formulaires Bug et Fonctionnalité\n\n[RESOLUTION 2026-12-01] Modèles repris du commit e67a731 (resté hors de la PR #2), puis complétés : formulaires « Signaler un bug » et « Proposer une fonctionnalité » (.github/ISSUE_TEMPLATE/bug.yml et feature.yml), config.yml (issues vides désactivées, liens Discussions et signalement privé de faille), pull_request_template.md dont la liste de vérifications suit CONTRIBUTING.md (typecheck, lint, format:check, test:unit, build, smoke si main ou IPC). Limites : le rendu de « New issue » ne se vérifie qu'après la fusion sur GitHub ; les formulaires n'appliquent que les étiquettes existantes du dépôt (bug, enhancement), sans étiquette « à trier » ; Discussions est activée.",
       "num": 87,
       "prio": "P2",
       "size": "S",
-      "status": "todo",
+      "status": "done",
       "title": "Ajouter les modèles d'issues et de PR (.github)"
     },
     {

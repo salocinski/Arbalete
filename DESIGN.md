@@ -232,6 +232,8 @@ textuel (anneau de focus, couleur d'espace).
 | Anneau de focus (Amber) | 4,59:1 | 4,56:1 |
 | Couleur d'espace sur la barre latérale (les 14) | 5,12:1 | 3,03:1 |
 
+Ces seuils sont vérifiés par `design-system/contrastes.test.ts` (ARB-128) sur tous les couples texte / fond des deux thèmes.
+
 Texte sur un bouton Amber : **Obsidian** en sombre (8,0:1 ; 9,0:1 au survol, 5,4:1 actif), **blanc** en
 clair (5,5:1 ; 6,5:1 au survol, 7,7:1 actif). L'inverse échoue (blanc sur Amber sombre 2,2:1, Obsidian
 sur Amber clair 3,2:1).

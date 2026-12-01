@@ -5565,7 +5565,9 @@ function couleurDominante(vue: 'barre' | 'page') {
     async ({ webContents }, [cible, origine]) => {
       const w = webContents
         .getAllWebContents()
-        .find((c) => (cible === 'barre' ? c.getURL().includes('vue=barre') : c.getURL().startsWith(origine)))
+        .find((c) =>
+          cible === 'barre' ? c.getURL().includes('vue=barre') : c.getURL() === origine + '/page-styles.html'
+        )
       if (!w) return null
       const image = await w.capturePage()
       const { width, height } = image.getSize()
@@ -5575,7 +5577,7 @@ function couleurDominante(vue: 'barre' | 'page') {
         const cle = `#${[2, 1, 0].map((k) => octets[i * 4 + k].toString(16).padStart(2, '0')).join('')}`
         compte.set(cle, (compte.get(cle) ?? 0) + 1)
       }
-      return [...compte.entries()].sort((a, b) => b[1] - a[1])[0][0]
+      return [...compte.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
     },
     [vue, origine] as [string, string]
   )
@@ -5593,7 +5595,7 @@ test('C113 : captures Dark et Light : la barre prend la couleur de son thème, u
   const referencePage = { fond: 'rgba(0, 0, 0, 0)', texte: 'rgb(0, 0, 0)', capture: '#ffffff' }
   const styles = () =>
     app.evaluate(({ webContents }, o) => {
-      const w = webContents.getAllWebContents().find((c) => c.getURL().startsWith(o))!
+      const w = webContents.getAllWebContents().find((c) => c.getURL() === o + '/page-styles.html')!
       return w.executeJavaScript(
         `(() => { const s = getComputedStyle(document.body); return { fond: s.backgroundColor, texte: s.color, sombre: matchMedia('(prefers-color-scheme: dark)').matches } })()`
       ) as Promise<{ fond: string; texte: string; sombre: boolean }>
@@ -5628,9 +5630,16 @@ test('C113 : captures Dark et Light : la barre prend la couleur de son thème, u
 // Parcours clavier d'une page d'interface (ARB-128) : Tab depuis le début du document jusqu'à son retour au premier élément,
 // chaque élément focalisé devant porter un repère visible (contour, ombre, ou champ englobant focalisé).
 async function parcoursTab(page: Page) {
+  // Le point de départ de Tab reste à l'élément quitté : un repère posé puis retiré en tête de document le ramène au début.
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
+    const repere = document.createElement('div')
+    repere.tabIndex = -1
+    document.body.prepend(repere)
+    repere.focus()
+    repere.remove()
     window.scrollTo(0, 0)
+    ;(window as unknown as { __vus: WeakSet<Element> }).__vus = new WeakSet()
   })
   const vus: { nom: string; visible: boolean }[] = []
   for (let i = 0; i < 300; i++) {
@@ -5638,17 +5647,23 @@ async function parcoursTab(page: Page) {
     const courant = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null
       if (!el || el === document.body) return null
-      const repere = (cible: Element) => {
+      const dejaVu = (window as unknown as { __vus: WeakSet<Element> }).__vus
+      const repete = dejaVu.has(el)
+      dejaVu.add(el)
+      const signature = (cible: Element) => {
         const s = getComputedStyle(cible)
-        return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none'
+        return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow].join('|')
       }
       const champ = el.closest('.ui-field')
+      // Visible = le repère change quand l'élément (ou son champ englobant) perd le focus.
+      const focalise = [signature(el), champ ? signature(champ) : '']
+      el.blur()
+      const visible = signature(el) !== focalise[0] || (!!champ && signature(champ) !== focalise[1])
       const nom = el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent?.trim().slice(0, 30) ?? ''
-      return { nom: `${el.tagName.toLowerCase()} ${nom}`.trim(), visible: repere(el) || (!!champ && repere(champ)) }
+      return { nom: `${el.tagName.toLowerCase()} ${nom}`.trim(), visible, repete }
     })
-    if (!courant) break
-    if (vus.some((v) => v.nom === courant.nom) && vus.length > 1 && courant.nom === vus[0].nom) break
-    vus.push(courant)
+    if (!courant || courant.repete) break
+    vus.push({ nom: courant.nom, visible: courant.visible })
   }
   return vus
 }

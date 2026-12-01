@@ -54,7 +54,11 @@ for (const [theme, selecteur] of [
       }
   })
   test(`thème ${theme} : l'anneau de focus atteint 3:1 et le texte sur Amber 4,5:1`, () => {
-    const focus = valeur('--color-accent') // --color-focus en est l'alias
+    ok(
+      /--color-focus:\s*var\(--color-accent\);/.test(tokens.slice(tokens.indexOf(selecteur + ' {'))),
+      "--color-focus n'est plus l'alias de --color-accent (" + theme + ')'
+    )
+    const focus = valeur('--color-accent')
     for (const fond of FONDS) ok(contraste(focus, valeur(fond)) >= 3, `focus sur ${fond} (${theme})`)
     for (const accent of ['--color-accent', '--color-accent-hover', '--color-accent-active'])
       ok(contraste(valeur('--color-on-accent'), valeur(accent)) >= 4.5, `texte sur ${accent} (${theme})`)

@@ -13,6 +13,7 @@ import { Input } from './ui/Input'
 export function RoutageSection() {
   const { workspaces } = useBrowserState()
   const espaces = workspaces.filter((espace) => espace.id !== ESPACE_PRIVE)
+  const identifiantsEspaces = workspaces.map((espace) => espace.id).join()
   const [regles, setRegles] = useState<RegleRoutage[]>([])
   const [motif, setMotif] = useState('')
   const [cible, setCible] = useState<number | null>(null)
@@ -25,10 +26,10 @@ export function RoutageSection() {
       (liste) => setRegles(liste),
       () => setRegles([])
     )
-  // Supprimer un espace supprime ses règles : la liste se relit quand les espaces changent.
+  // Supprimer un espace supprime ses règles : la liste se relit quand l'ensemble des espaces change.
   useEffect(() => {
     void relire()
-  }, [workspaces.length])
+  }, [identifiantsEspaces])
 
   const agir = (action: Promise<unknown>, apres?: () => void) => {
     setErreur(null)

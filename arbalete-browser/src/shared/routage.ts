@@ -6,7 +6,9 @@ export const REGLES_MAX = 100
 
 export type RegleRoutage = { id: number; motif: string; espace: number; actif: boolean }
 
-const HOTE = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/
+// Au moins deux étiquettes (pas de « com » seul, qui routerait tout un domaine de tête) ou localhost ; pas de trait d'union en bord.
+const ETIQUETTE = '[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+const HOTE = new RegExp(`^((\\*\\.)?(${ETIQUETTE}\\.)+${ETIQUETTE}|localhost)$`)
 const CHEMIN = /^\/[^\s?#]*$/
 
 // Motif normalisé (minuscules, sans schéma http(s)), ou undefined s'il est invalide : `exemple.com` (le domaine et ses
@@ -18,6 +20,7 @@ export function motifValide(texte: unknown): string | undefined {
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '') // exemple.com/ et exemple.com sont le même motif
   if (!motif || motif.length > LONGUEUR_MAX_MOTIF) return undefined
   const coupe = motif.indexOf('/')
   const hote = coupe === -1 ? motif : motif.slice(0, coupe)
@@ -45,6 +48,20 @@ export function correspond(motif: string, adresse: string): boolean {
   const sansBarre = chemin.replace(/\/$/, '')
   const page = url.pathname.toLowerCase() // le motif est en minuscules
   return page === sansBarre || page.startsWith(`${sansBarre}/`)
+}
+
+// Espace où ouvrir un lien externe, ou null pour l'ouvrir dans l'espace affiché : aucune règle, déjà dans cet espace, espace
+// supprimé, ou espace privé affiché (un lien n'en fait pas sortir).
+export function espaceDeDestination(
+  regles: readonly RegleRoutage[],
+  adresse: string,
+  espaceActif: number,
+  espaces: readonly number[],
+  affichePrive: boolean
+): number | null {
+  if (affichePrive) return null
+  const cible = espaceRoute(regles, adresse)
+  return cible === null || cible === espaceActif || !espaces.includes(cible) ? null : cible
 }
 
 // Espace de la première règle active qui correspond, ou null. `regles` est dans l'ordre d'affichage.

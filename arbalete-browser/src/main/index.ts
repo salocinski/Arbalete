@@ -238,7 +238,7 @@ import {
   type OngletSession
 } from '../shared/sessionsTravail.ts'
 import { ajouterRegle, activerRegle, deplacerRegle, lireRegles, supprimerRegle } from './donnees/reglesRoutage.ts'
-import { espaceRoute } from '../shared/routage.ts'
+import { espaceDeDestination } from '../shared/routage.ts'
 
 const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
 // Icône lue sur disque : resources/ en développement, extraResources de l'installeur (hors app.asar) une fois empaquetée.
@@ -2545,16 +2545,24 @@ function rouvrirSessionTravail(id: number) {
 
 // Routage des liens (ARB-149) : un lien venu d'une autre application (lancement, second lancement) s'ouvre dans l'espace de la
 // première règle active qui lui correspond, sinon dans l'espace affiché. Seul un nouvel onglet est créé : aucune page déjà ouverte
-// n'est déplacée ni rechargée.
+// n'est déplacée ni rechargée. Depuis un espace privé, un lien n'en sort jamais. Comme tout changement d'espace, l'espace affiché
+// est écrit (il revient au prochain démarrage).
 // shortcut: seuls les liens d'autres applications sont routés, pas ceux que les pages ouvrent (target=_blank) ; à étendre si besoin.
 function ouvrirAdresseLancee(adresse: string) {
-  let cible: number | null = null
+  let regles: ReturnType<typeof lireRegles> = []
   try {
-    cible = base ? espaceRoute(lireRegles(base), adresse) : null
+    regles = base ? lireRegles(base) : []
   } catch (erreur) {
     console.error('Règles de routage illisibles :', erreur)
   }
-  if (cible === null || cible === espaceActif || !espaces.some((e) => e.id === cible)) {
+  const cible = espaceDeDestination(
+    regles,
+    adresse,
+    espaceActif ?? 0,
+    espaces.map((e) => e.id),
+    espaceActif !== null && estEspacePrive(espaceActif)
+  )
+  if (cible === null) {
     createTab(adresse)
     return
   }

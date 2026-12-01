@@ -22,7 +22,7 @@ Langue de travail : **français** (code, commentaires, commits et documentation)
 | Licence | **GPL-3.0-or-later** (`LICENSE`) : tout code ajouté doit être compatible (pas de dépendance sous licence propriétaire ou incompatible GPL) |
 | Contribution externe | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (signalement par l'avis privé GitHub, ARB-89), `SECURITY.md`, `.github/CODEOWNERS` (ARB-92 : `src/main`, `src/preload`, `src/shared/types.ts`, `electron-builder.yml`, `build/`, `.github/`, `SECURITY.md`) |
 
-Le backlog vit dans `kanban.html` (versionné ; l'artifact Arbalète Suivi est abandonné). Un ticket démarré passe à `doing` et un ticket fini à `done` dans ce fichier, dans la PR du ticket. Si un skill gstack (`/ship`, `/review`…)
+Le backlog vit dans `kanban.html` (versionné ; l'artifact Arbalète Suivi est abandonné). Miroir public (ARB-90) : issues #169 à #181 et GitHub Project « Arbalète : backlog » (https://github.com/users/salocinski/projects/1) ; une carte ouverte qui s'adresse aux contributeurs y a son issue (`Issue publique : #n` dans sa note), `kanban.html` reste la référence et les cartes internes (ARB-90, 91, 141) n'y sont pas. Un ticket démarré passe à `doing` et un ticket fini à `done` dans ce fichier, dans la PR du ticket. Si un skill gstack (`/ship`, `/review`…)
 propose de créer `TODOS.md`, répondre **Skip** et signaler les éléments à ajouter au tableau.
 
 ## Structure

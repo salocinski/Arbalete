@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.49] - 2026-12-01
+
+### Ajouté
+- Raccourci Ctrl+H (ARB-165) : ouvre le panneau Historique, comme le bouton « Historique » de la barre latérale, depuis la page, la barre ou la fenêtre. Comme les autres raccourcis, il referme d'abord le menu ou la palette ouverts.
+
+### Limites
+- Pas encore testé sur un clavier AZERTY réel.
+
 ## [0.12.44.48] - 2026-11-30
 
 ### Ajouté

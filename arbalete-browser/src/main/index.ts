@@ -804,6 +804,8 @@ function fermerOverlay() {
   const dePalette = palette !== null
   const dePermissions = panneauPermissions
   panneauPermissions = false
+  const dHistorique = panneauHistorique
+  panneauHistorique = false
   suggestions = null
   menuPage = null
   palette = null
@@ -820,6 +822,7 @@ function fermerOverlay() {
   envoyerAuxInterfaces('browser:suggestions', null)
   if (duMenu) envoyerAuxInterfaces('browser:page-menu', null)
   if (dePermissions) envoyerAuxInterfaces('browser:permissions-panel', false)
+  if (dHistorique) envoyerAuxInterfaces('browser:history-panel', false)
   if (dePalette) {
     envoyerAuxInterfaces('browser:palette', null)
     // Le champ de la palette avait le clavier : il revient à la page, barre épinglée comprise.
@@ -1022,6 +1025,19 @@ function entreesPalette(texte: string) {
     pages,
     espaces.filter((espace) => espace.id !== espaceActif).map(({ id, nom }) => ({ id, nom }))
   )
+}
+
+// Ctrl+H (ARB-165) : même ouverture que le bouton « Historique » de la barre latérale. L'état est tenu ici (la vue le relit
+// au chargement) : un message envoyé à une vue qui n'écoute pas encore serait perdu.
+let panneauHistorique = false
+
+function ouvrirHistorique() {
+  if (overlayOuvert || !barreView) return
+  ouvrirOverlay()
+  if (!overlayOuvert) return
+  panneauHistorique = true
+  barreView.webContents.focus()
+  envoyerAuxInterfaces('browser:history-panel', true)
 }
 
 // Ctrl+K ou le bouton « Rechercher » : la vue de la barre prend le clavier, son champ cherche. Un overlay déjà ouvert n'est
@@ -1803,6 +1819,7 @@ function actionDuRaccourci(input: Electron.Input): (() => void) | undefined {
     if (touche === 'l') return focaliserAdresse
     if (touche === 'f') return ouvrirRecherche
     if (touche === 'k') return ouvrirPalette
+    if (touche === 'h') return ouvrirHistorique
   } else if (input.alt && !input.control && !input.shift && !input.meta) {
     if (input.key === 'ArrowLeft') return reculer
     if (input.key === 'ArrowRight') return avancer
@@ -3290,6 +3307,7 @@ app.whenReady().then(() => {
     retirerInfobulle()
   })
   traiter('browser:get-palette', () => palette)
+  traiter('browser:get-history-panel', () => panneauHistorique)
   // Panneau des permissions par site (ARB-145) : l'ouverture vient de la fenêtre (icône d'usage) ou de la barre ; la liste et
   // les réglages, de la barre seule, pour le profil de l'espace affiché.
   traiter('browser:get-permissions-panel', () => panneauPermissions)

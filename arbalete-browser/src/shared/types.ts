@@ -193,6 +193,9 @@ export type BrowserAPI = {
   // (`searchPalette`) et l'index de la ligne choisie (`choosePalette`), qui ferme l'overlay et agit. Index hors liste : sans effet.
   getPalette: () => Promise<EntreePalette[] | null>
   onPalette: (callback: (lignes: EntreePalette[] | null) => void) => () => void
+  // Ctrl+H (ARB-165) : le processus principal ouvre l'overlay et tient ce drapeau, la vue de la barre affiche le panneau Historique.
+  getHistoryPanel: () => Promise<boolean>
+  onHistoryPanel: (callback: (ouvert: boolean) => void) => () => void
   openPalette: () => Promise<void>
   searchPalette: (text: string) => Promise<void>
   choosePalette: (index: number, cle: string) => Promise<void>

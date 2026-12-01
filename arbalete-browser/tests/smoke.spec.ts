@@ -5751,6 +5751,9 @@ test('C115 : cibles : réservées à la barre, nom unique, lien, capture et note
       await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html?c115prive`)
       expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'lien'), id))).toBe('refuse')
       expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'capture'), id))).toBe('refuse')
+      expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'note', 'privée'), id))).toBe(
+        'refuse'
+      )
     } finally {
       await ui.evaluate(() => window.arbalete.deleteWorkspace(-1))
     }

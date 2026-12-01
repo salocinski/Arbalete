@@ -52,6 +52,15 @@ test('un nom pris (casse ignorée), vide ou trop long est refusé, renommer ne t
   throws(() => renommerCible(db, 1.5, 'x'), /Identifiant/)
 })
 
+test('un nom ne diffère pas par la casse des lettres accentuées', () => {
+  const db = ouvrirBase(':memory:')
+  const a = creerCible(db, 'Été')
+  throws(() => creerCible(db, 'été'), /déjà/)
+  const b = creerCible(db, 'Hiver')
+  throws(() => renommerCible(db, b, 'ÉTÉ'), /déjà/)
+  strictEqual(renommerCible(db, a, 'été'), true)
+})
+
 test(`${CIBLES_MAX} cibles au plus`, () => {
   const db = ouvrirBase(':memory:')
   for (let i = 0; i < CIBLES_MAX; i++) creerCible(db, `c${i}`)

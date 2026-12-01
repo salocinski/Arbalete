@@ -29,16 +29,25 @@ export function CiblesPanel({ onClose }: { onClose: () => void }) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
 
-  const relire = (cible: Cible | null = ouverte) =>
-    window.arbalete.listTargets().then(
-      (liste) => {
-        setCibles(liste)
-        if (cible) return window.arbalete.listTargetItems(cible.id).then(setElements)
-      },
-      () => setCibles([])
-    )
+  // Les éléments de la cible ouverte se relisent à l'ouverture et après chaque action ; la réponse d'une cible quittée est ignorée.
+  const [version, setVersion] = useState(0)
   useEffect(() => {
-    void relire(null)
+    if (!ouverte) return
+    let actuel = true
+    window.arbalete.listTargetItems(ouverte.id).then(
+      (liste) => actuel && setElements(liste),
+      () => actuel && setElements([])
+    )
+    return () => {
+      actuel = false
+    }
+  }, [ouverte, version])
+  const relire = () => {
+    setVersion((n) => n + 1)
+    return window.arbalete.listTargets().then(setCibles, () => setCibles([]))
+  }
+  useEffect(() => {
+    void relire()
   }, [])
 
   // Une action à la fois : un double-clic ne doit pas ajouter ou créer deux fois.
@@ -65,8 +74,8 @@ export function CiblesPanel({ onClose }: { onClose: () => void }) {
   }
   const ouvrir = (cible: Cible) => {
     setOuverte(cible)
+    setElements([])
     setErreur(null)
-    void window.arbalete.listTargetItems(cible.id).then(setElements, () => setElements([]))
   }
 
   if (ouverte) {

@@ -1,4 +1,4 @@
-import { renameSync, writeFileSync } from 'node:fs'
+import { renameSync, rmSync, writeFileSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   CAPTURES_CIBLE_MAX,
@@ -25,8 +25,12 @@ function validerId(id: number): void {
 function nomLibre(db: DatabaseSync, nom: unknown, sauf?: number): string {
   const propre = nomCibleValide(nom)
   if (!propre) throw new Error('Nom de cible invalide')
-  if (db.prepare('SELECT 1 FROM cible WHERE nom = ? AND id IS NOT ?').get(propre, sauf ?? null))
-    throw new Error('Une cible porte déjà ce nom')
+  // NOCASE de SQLite ne replie que l'ASCII : « Été » et « été » se comparent ici, en code (50 cibles au plus).
+  const bas = propre.toLocaleLowerCase('fr')
+  const pris = (db.prepare('SELECT id, nom FROM cible').all() as { id: number; nom: string }[]).some(
+    (c) => c.id !== sauf && c.nom.toLocaleLowerCase('fr') === bas
+  )
+  if (pris) throw new Error('Une cible porte déjà ce nom')
   return propre
 }
 
@@ -166,9 +170,14 @@ export function exporterCible(db: DatabaseSync, id: number): ExportCible | null 
   }
 }
 
-// Écrit à côté puis renomme : un échec laisse l'ancien fichier, et rien n'est écrasé avant la fin (création exclusive).
+// Écrit à côté (création exclusive) puis renomme : un échec laisse l'ancien fichier et retire le fichier provisoire.
 export function ecrireExportCible(chemin: string, donnees: ExportCible): void {
   const provisoire = `${chemin}.${process.pid}-${Date.now()}.tmp`
   writeFileSync(provisoire, JSON.stringify(donnees, null, 2), { encoding: 'utf8', flag: 'wx' })
-  renameSync(provisoire, chemin)
+  try {
+    renameSync(provisoire, chemin)
+  } catch (erreur) {
+    rmSync(provisoire, { force: true })
+    throw erreur
+  }
 }

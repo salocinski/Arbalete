@@ -251,6 +251,7 @@ import {
 } from './donnees/cibles.ts'
 import {
   LARGEUR_CAPTURE,
+  LONGUEUR_MAX_ADRESSE,
   LONGUEUR_MAX_TITRE,
   OCTETS_CAPTURE_MAX,
   adresseSource,
@@ -2563,16 +2564,14 @@ function rouvrirSessionTravail(id: number) {
   activeRecord()?.view.webContents.focus()
 }
 
-// Routage des liens (ARB-149) : un lien venu d'une autre application (lancement, second lancement) s'ouvre dans l'espace de la
-// première règle active qui lui correspond, sinon dans l'espace affiché. Seul un nouvel onglet est créé : aucune page déjà ouverte
-// n'est déplacée ni rechargée. Depuis un espace privé, un lien n'en sort jamais. Comme tout changement d'espace, l'espace affiché
-// est écrit (il revient au prochain démarrage).
-// shortcut: seuls les liens d'autres applications sont routés, pas ceux que les pages ouvrent (target=_blank) ; à étendre si besoin.
 // Cibles (ARB-158) : l'élément ajouté vient de la page de l'onglet actif, lue ici (adresse web sans identifiants, titre, capture
-// réduite à 640 px en JPEG) ; l'interface ne fournit que le type et, pour une note, le texte. Rien n'est écrit depuis l'espace privé.
+// réduite à 640 px en JPEG) ; l'interface ne fournit que le type et, pour une note, le texte. Rien n'est écrit depuis l'espace privé,
+// pas même une note.
 async function ajouterACible(id: number, type: unknown, texte: unknown): Promise<void> {
   if (!base) throw new Error('Base indisponible')
   if (!typeElementValide(type)) throw new Error("Type d'élément invalide")
+  if (espaceActif !== null && estEspacePrive(espaceActif))
+    throw new Error("Rien n'est ajouté depuis l'espace privé : il ne laisse rien sur le disque")
   if (type === 'note') {
     const note = noteValide(texte)
     if (!note) throw new Error('Note vide ou trop longue')
@@ -2580,8 +2579,8 @@ async function ajouterACible(id: number, type: unknown, texte: unknown): Promise
     return
   }
   const record = activeRecord()
-  if (!record || estEspacePrive(record.espace))
-    throw new Error("Aucune page à ajouter (l'espace privé ne laisse rien sur le disque)")
+  if (!record || estEspacePrive(record.espace)) throw new Error('Aucune page à ajouter')
+  if (record.data.url.length > LONGUEUR_MAX_ADRESSE) throw new Error('Adresse de la page trop longue')
   const url = adresseSource(record.data.url)
   if (!url) throw new Error('Seule une page web peut être ajoutée')
   const titre = record.data.title.slice(0, LONGUEUR_MAX_TITRE) || new URL(url).hostname
@@ -2596,14 +2595,27 @@ async function ajouterACible(id: number, type: unknown, texte: unknown): Promise
     image = await record.view.webContents.capturePage().catch(() => null)
   }
   if (!image || image.isEmpty()) throw new Error('Capture impossible pour cette page')
+  // La page a pu changer pendant l'attente : la capture ne doit pas porter l'adresse d'une autre page.
+  if (record.data.url !== url && adresseSource(record.data.url) !== url)
+    throw new Error('La page a changé pendant la capture')
   if (image.getSize().width > LARGEUR_CAPTURE) image = image.resize({ width: LARGEUR_CAPTURE })
-  const jpeg = [70, 45]
-    .map((qualite) => image.toJPEG(qualite))
-    .find((j) => j.length > 0 && j.length <= OCTETS_CAPTURE_MAX)
+  let jpeg: Buffer | undefined
+  for (const qualite of [70, 45]) {
+    const essai = image.toJPEG(qualite)
+    if (essai.length > 0 && essai.length <= OCTETS_CAPTURE_MAX) {
+      jpeg = essai
+      break
+    }
+  }
   if (!jpeg) throw new Error('Capture vide ou trop lourde')
   ajouterElement(base, id, { type, titre, url, image: jpeg })
 }
 
+// Routage des liens (ARB-149) : un lien venu d'une autre application (lancement, second lancement) s'ouvre dans l'espace de la
+// première règle active qui lui correspond, sinon dans l'espace affiché. Seul un nouvel onglet est créé : aucune page déjà ouverte
+// n'est déplacée ni rechargée. Depuis un espace privé, un lien n'en sort jamais. Comme tout changement d'espace, l'espace affiché
+// est écrit (il revient au prochain démarrage).
+// shortcut: seuls les liens d'autres applications sont routés, pas ceux que les pages ouvrent (target=_blank) ; à étendre si besoin.
 function ouvrirAdresseLancee(adresse: string) {
   let regles: ReturnType<typeof lireRegles> = []
   try {

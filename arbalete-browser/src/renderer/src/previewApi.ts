@@ -13,6 +13,7 @@ import { PROFIL_PRINCIPAL, nomProfilValide, type Profil } from '../../shared/pro
 import { MOTEUR_DEFAUT, modeleDe, urlRecherche, type ChoixMoteur } from '../../shared/moteurs'
 import { REGLAGES_DEFAUT, accueilValide, type Reglages } from '../../shared/reglages'
 import { delaiArchivageValide, type ElementArchive } from '../../shared/archivage'
+import { nomCibleValide, noteValide, type ElementCible } from '../../shared/cibles'
 import { nomDeCopie, nomSessionValide, type SessionTravail } from '../../shared/sessionsTravail'
 import { REGLES_MAX, motifValide, type RegleRoutage } from '../../shared/routage'
 import { delaiVeilleValide } from '../../shared/veille'
@@ -189,6 +190,10 @@ export function installPreviewApi(): boolean {
       throw new Error('Une session porte déjà ce nom')
     return propre
   }
+  // Cibles de l'aperçu (ARB-158).
+  let cibles: { id: number; nom: string; creee: number; elements: ElementCible[] }[] = []
+  let prochaineCible = 1
+  let prochainElement = 1
   // Archive de l'aperçu (ARB-64) : deux éléments d'exemple, sans archivage automatique (pas de minuterie d'onglets).
   let archive: ElementArchive[] = [
     { id: 1, url: 'https://example.com/', titre: 'Exemple', date: Date.now() - 3_600_000 },
@@ -699,6 +704,54 @@ export function installPreviewApi(): boolean {
     restoreWorkSession: async (id) => {
       for (const url of sessionDe(id).urls) createTab(url)
     },
+    // Cibles de l'aperçu (ARB-158) : en mémoire, la page ajoutée est un exemple (pas d'onglet réel ni de capture).
+    listTargets: async () => cibles.map((c) => ({ id: c.id, nom: c.nom, creee: c.creee, elements: c.elements.length })),
+    createTarget: async (nom) => {
+      const propre = nomCibleValide(nom)
+      if (!propre) throw new Error('Nom de cible invalide')
+      if (cibles.some((c) => c.nom.toLowerCase() === propre.toLowerCase()))
+        throw new Error('Une cible porte déjà ce nom')
+      const id = prochaineCible++
+      cibles.push({ id, nom: propre, creee: Date.now(), elements: [] })
+      return id
+    },
+    renameTarget: async (id, nom) => {
+      const propre = nomCibleValide(nom)
+      if (!propre) throw new Error('Nom de cible invalide')
+      if (cibles.some((c) => c.id !== id && c.nom.toLowerCase() === propre.toLowerCase()))
+        throw new Error('Une cible porte déjà ce nom')
+      const cible = cibles.find((c) => c.id === id)
+      if (cible) cible.nom = propre
+    },
+    deleteTarget: async (id) => {
+      cibles = cibles.filter((c) => c.id !== id)
+    },
+    listTargetItems: async (id) => [...(cibles.find((c) => c.id === id)?.elements ?? [])],
+    addTargetItem: async (id, type, texte) => {
+      const cible = cibles.find((c) => c.id === id)
+      if (!cible) throw new Error('Cible introuvable')
+      if (type === 'note') {
+        const note = noteValide(texte)
+        if (!note) throw new Error('Note vide ou trop longue')
+        cible.elements.push({ id: prochainElement++, type, titre: '', texte: note, cree: Date.now() })
+      } else {
+        cible.elements.push({
+          id: prochainElement++,
+          type,
+          titre: 'Exemple',
+          url: 'https://example.com/',
+          cree: Date.now()
+        })
+      }
+    },
+    removeTargetItem: async (id) => {
+      for (const c of cibles) c.elements = c.elements.filter((e) => e.id !== id)
+    },
+    openTargetItem: async (id) => {
+      const url = cibles.flatMap((c) => c.elements).find((e) => e.id === id)?.url
+      if (url) createTab(url)
+    },
+    exportTarget: async () => false,
     listRoutingRules: async () => reglesRoutage.map((regle) => ({ ...regle })),
     addRoutingRule: async (motif, espace) => {
       const propre = motifValide(motif)

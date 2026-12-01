@@ -237,6 +237,26 @@ import {
   sansIdentifiants,
   type OngletSession
 } from '../shared/sessionsTravail.ts'
+import {
+  adresseElement,
+  ajouterElement,
+  creerCible,
+  ecrireExportCible,
+  exporterCible,
+  listerCibles,
+  listerElements,
+  renommerCible,
+  retirerElement,
+  supprimerCible
+} from './donnees/cibles.ts'
+import {
+  LARGEUR_CAPTURE,
+  LONGUEUR_MAX_TITRE,
+  OCTETS_CAPTURE_MAX,
+  adresseSource,
+  noteValide,
+  typeElementValide
+} from '../shared/cibles.ts'
 import { ajouterRegle, activerRegle, deplacerRegle, lireRegles, supprimerRegle } from './donnees/reglesRoutage.ts'
 import { espaceDeDestination } from '../shared/routage.ts'
 
@@ -2548,6 +2568,42 @@ function rouvrirSessionTravail(id: number) {
 // n'est déplacée ni rechargée. Depuis un espace privé, un lien n'en sort jamais. Comme tout changement d'espace, l'espace affiché
 // est écrit (il revient au prochain démarrage).
 // shortcut: seuls les liens d'autres applications sont routés, pas ceux que les pages ouvrent (target=_blank) ; à étendre si besoin.
+// Cibles (ARB-158) : l'élément ajouté vient de la page de l'onglet actif, lue ici (adresse web sans identifiants, titre, capture
+// réduite à 640 px en JPEG) ; l'interface ne fournit que le type et, pour une note, le texte. Rien n'est écrit depuis l'espace privé.
+async function ajouterACible(id: number, type: unknown, texte: unknown): Promise<void> {
+  if (!base) throw new Error('Base indisponible')
+  if (!typeElementValide(type)) throw new Error("Type d'élément invalide")
+  if (type === 'note') {
+    const note = noteValide(texte)
+    if (!note) throw new Error('Note vide ou trop longue')
+    ajouterElement(base, id, { type, titre: '', texte: note })
+    return
+  }
+  const record = activeRecord()
+  if (!record || estEspacePrive(record.espace))
+    throw new Error("Aucune page à ajouter (l'espace privé ne laisse rien sur le disque)")
+  const url = adresseSource(record.data.url)
+  if (!url) throw new Error('Seule une page web peut être ajoutée')
+  const titre = record.data.title.slice(0, LONGUEUR_MAX_TITRE) || new URL(url).hostname
+  if (type === 'lien') {
+    ajouterElement(base, id, { type, titre, url })
+    return
+  }
+  // Une page tout juste affichée n'est pas toujours prête à être capturée : jusqu'à trois essais, 200 ms d'écart.
+  let image = await record.view.webContents.capturePage().catch(() => null)
+  for (let essai = 0; (!image || image.isEmpty()) && essai < 2; essai++) {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    image = await record.view.webContents.capturePage().catch(() => null)
+  }
+  if (!image || image.isEmpty()) throw new Error('Capture impossible pour cette page')
+  if (image.getSize().width > LARGEUR_CAPTURE) image = image.resize({ width: LARGEUR_CAPTURE })
+  const jpeg = [70, 45]
+    .map((qualite) => image.toJPEG(qualite))
+    .find((j) => j.length > 0 && j.length <= OCTETS_CAPTURE_MAX)
+  if (!jpeg) throw new Error('Capture vide ou trop lourde')
+  ajouterElement(base, id, { type, titre, url, image: jpeg })
+}
+
 function ouvrirAdresseLancee(adresse: string) {
   let regles: ReturnType<typeof lireRegles> = []
   try {
@@ -3549,6 +3605,66 @@ app.whenReady().then(() => {
   ipcMain.handle('browser:restore-work-session', (event, id) => {
     exigerBarre(event)
     rouvrirSessionTravail(exigerEntier(id))
+  })
+  // Cibles (ARB-158), vue de la barre seule ; les arguments sont validés ici, une erreur remonte au panneau.
+  ipcMain.handle('browser:list-targets', (event) => {
+    exigerBarre(event)
+    return base ? listerCibles(base) : []
+  })
+  ipcMain.handle('browser:create-target', (event, nom) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    return creerCible(base, exigerTexte(nom))
+  })
+  ipcMain.handle('browser:rename-target', (event, id, nom) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    renommerCible(base, exigerEntier(id), exigerTexte(nom))
+  })
+  ipcMain.handle('browser:delete-target', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    supprimerCible(base, exigerEntier(id))
+  })
+  ipcMain.handle('browser:list-target-items', (event, id) => {
+    exigerBarre(event)
+    return base ? listerElements(base, exigerEntier(id)) : []
+  })
+  ipcMain.handle('browser:add-target-item', async (event, id, type, texte) => {
+    exigerBarre(event)
+    await ajouterACible(exigerEntier(id), type, texte)
+  })
+  ipcMain.handle('browser:remove-target-item', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    retirerElement(base, exigerEntier(id))
+  })
+  ipcMain.handle('browser:open-target-item', (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    const adresse = adresseElement(base, exigerEntier(id))
+    if (!adresse || !adresseSource(adresse)) throw new Error("Cet élément n'a pas de page source")
+    createTab(adresse)
+  })
+  ipcMain.handle('browser:export-target', async (event, id) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    const cible = exporterCible(base, exigerEntier(id))
+    if (!cible) throw new Error('Cible introuvable')
+    const options = {
+      title: 'Exporter la cible',
+      defaultPath: join(
+        app.getPath('documents'),
+        'arbalete-cible-' + cible.nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json'
+      ),
+      filters: [{ name: 'Cible Arbalète', extensions: ['json'] }]
+    }
+    const choix = await boiteDonnees(() =>
+      mainWindow ? dialog.showSaveDialog(mainWindow, options) : dialog.showSaveDialog(options)
+    )
+    if (!choix || choix.canceled || !choix.filePath) return false
+    ecrireExportCible(choix.filePath, cible)
+    return true
   })
   // Routage des liens (ARB-149), vue de la barre seule ; les arguments sont validés ici, une erreur remonte à la section.
   ipcMain.handle('browser:list-routing-rules', (event) => {

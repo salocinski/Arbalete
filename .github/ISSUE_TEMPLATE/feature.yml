@@ -1,6 +1,6 @@
 name: Proposer une fonctionnalité
 description: Une idée pour améliorer Arbalète
-labels: ["fonctionnalité", "à trier"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: problem

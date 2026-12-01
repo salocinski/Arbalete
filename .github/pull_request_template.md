@@ -4,6 +4,8 @@
 
 Fixes #
 
+Ticket : <!-- ARB-n pour une PR du mainteneur, sinon laisser vide -->
+
 ## Comment tester
 
 1.

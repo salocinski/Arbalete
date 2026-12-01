@@ -1,10 +1,10 @@
 name: Signaler un bug
 description: Quelque chose ne fonctionne pas comme prévu
-labels: ["bug", "à trier"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: "Merci ! Pour une faille de sécurité, n'utilise pas ce formulaire : voir SECURITY.md."
+      value: "Merci ! Pour une faille de sécurité, n'utilise pas ce formulaire : signale-la en privé depuis l'onglet Security du dépôt (voir SECURITY.md)."
   - type: textarea
     id: description
     attributes:
@@ -32,7 +32,7 @@ body:
     id: version
     attributes:
       label: Version ou commit
-      placeholder: "0.1.0.0 ou 43afa7d"
+      placeholder: "0.12.44.48 ou 43afa7d"
   - type: input
     id: windows
     attributes:

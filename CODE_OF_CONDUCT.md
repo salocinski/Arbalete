@@ -37,7 +37,7 @@ Ce code de conduite s'applique à la fois au sein des espaces du projet ainsi qu
 
 ## Application
 
-Les cas de comportements abusifs, harcelants ou tout autre comportement inacceptables peuvent être signalés aux dirigeant·e·s de la communauté responsables de l'application du code de conduite à l'adresse de contact indiquée sur le profil GitHub du mainteneur ([salocinski](https://github.com/salocinski)).
+Les cas de comportements abusifs, harcelants ou tout autre comportement inacceptables peuvent être signalés aux dirigeant·e·s de la communauté responsables de l'application du code de conduite par le [signalement privé de GitHub](https://github.com/salocinski/Arbalete/security/advisories/new) (onglet *Security* du dépôt, puis *Report a vulnerability*) : mets « Code de conduite » en titre. Seul le mainteneur ([salocinski](https://github.com/salocinski)) le lit.
 Toutes les plaintes seront examinées et feront l'objet d'une enquête rapide et équitable.
 
 Tou·te·s les dirigeant·e·s de la communauté sont tenu·e·s de respecter la vie privée et la sécurité des personnes ayant signalé un incident.

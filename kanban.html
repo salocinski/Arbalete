@@ -1530,11 +1530,11 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "epic": "transverse-projet-open-source",
       "kind": "tache",
       "milestone": "EP-15",
-      "note": "Après ARB-86, 87, 88 et 90. Vérifier qu'aucun secret ni donnée personnelle n'est dans l'historique avant de basculer.\nCritère : Dépôt public\nAucun secret détecté\nConstaté le 2026-11-16 : le dépôt GitHub est public. Les prérequis ARB-87 (modèles .github) et ARB-90 (backlog dans Issues) restent à faire (ARB-130, droits du logo, est clos). Contrôle des secrets dans l'historique non tracé ici : la carte reste en cours jusqu'à ce contrôle.",
+      "note": "Après ARB-86, 87, 88 et 90. Vérifier qu'aucun secret ni donnée personnelle n'est dans l'historique avant de basculer.\nCritère : Dépôt public\nAucun secret détecté\nConstaté le 2026-11-16 : le dépôt GitHub est public ; ARB-87, ARB-90 et ARB-130 sont faits depuis.\n\n[RESOLUTION 2026-12-01] Contrôle fait sur les 173 commits : aucun secret ni donnée personnelle dans les fichiers, secret scanning actif et sans alerte. Méthode, résultat et limites : docs/securite/arb-91-controle-historique.md. Écart accepté au critère : le nom et l'adresse personnelle du mainteneur sont dans les métadonnées des commits (retrait = réécriture de l'historique, refusée) ; réglages GitHub « Keep my email addresses private » et « Block command line pushes that expose my email » et user.email noreply à faire côté mainteneur. Suite possible : gitleaks en CI.",
       "num": 91,
       "prio": "P2",
       "size": "S",
-      "status": "doing",
+      "status": "done",
       "title": "Passer le dépôt en public"
     },
     {

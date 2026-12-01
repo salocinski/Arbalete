@@ -2237,7 +2237,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
     {
       "num": 149,
       "title": "Air Traffic Control : règles de routage des liens",
-      "note": "Doc P1-03. Règles domaine/motif vers espace ou profil, ordre déterministe, repli, désactivation temporaire, ne pas déplacer une page en cours de travail. Dépend des profils.",
+      "note": "Doc P1-03. Règles domaine/motif vers espace ou profil, ordre déterministe, repli, désactivation temporaire, ne pas déplacer une page en cours de travail. Dépend des profils.\n\n[RESOLUTION 2026-11-30] Routage des liens (migration 15, table regle_routage) : un lien venu d'une autre application (lancement, second lancement) s'ouvre dans l'espace de la première règle active qui lui correspond (motif exemple.com avec sous-domaines, *.exemple.com sous-domaines seulement, exemple.com/chemin), sinon dans l'espace affiché ; ordre de la liste = priorité, règle désactivable sans la perdre, 100 règles au plus, motif unique (casse ignorée), supprimée avec son espace. Seul un nouvel onglet est créé : aucune page ouverte n'est déplacée. Section « Routage des liens » de Paramètres, canaux réservés à la barre. Limites : liens des pages (target=_blank) non routés, règles hors sauvegarde, hôtes ASCII, ni regex ni port, règle vers un profil = règle vers un espace du profil.",
       "deps": [
         "ARB-143"
       ],
@@ -2246,7 +2246,7 @@ main.wrap { padding-block: 20px 48px; display: grid; gap: 18px; }
       "milestone": "M2",
       "prio": "P2",
       "size": "L",
-      "status": "todo",
+      "status": "done",
       "assigned_to": ""
     },
     {

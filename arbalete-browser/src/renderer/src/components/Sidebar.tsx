@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Clock3,
   Layers,
+  Target,
   Download,
   FolderPlus,
   PanelLeftClose,
@@ -31,6 +32,7 @@ import { FavoritesPanel } from './FavoritesPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { ArchivePanel } from './ArchivePanel'
 import { WorkSessionsPanel } from './WorkSessionsPanel'
+import { CiblesPanel } from './CiblesPanel'
 import { PermissionsPanel } from './PermissionsPanel'
 import { MenuOverlay } from './Overlay'
 import { PinButton } from './PinButton'
@@ -116,6 +118,7 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
       setPanneauParametres(false)
       setPanneauArchive(false)
       setPanneauSessions(false)
+      setPanneauCibles(false)
     }
   }, [overlay])
 
@@ -212,6 +215,20 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
           if (!ouvert) setPanneauSessions(false)
         },
         () => setPanneauSessions(false)
+      )
+  }
+  // Panneau des cibles (ARB-158) : modale centrée, comme les sessions.
+  const [panneauCibles, setPanneauCibles] = useState(false)
+  const ouvrirCibles = () => {
+    setPanneauCibles(true)
+    void window.arbalete
+      .setOverlay(true)
+      .then(() => window.arbalete.getOverlay())
+      .then(
+        (ouvert) => {
+          if (!ouvert) setPanneauCibles(false)
+        },
+        () => setPanneauCibles(false)
       )
   }
   // Panneau des favoris (ARB-48) : modale centrée, comme l'historique.
@@ -352,6 +369,10 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
             <button className="nav-item" title="Sessions de travail" onClick={ouvrirSessions}>
               <Layers size={16} />
               <span>Sessions</span>
+            </button>
+            <button className="nav-item" title="Cibles" onClick={ouvrirCibles}>
+              <Target size={16} />
+              <span>Cibles</span>
             </button>
             <button
               className="nav-item"
@@ -526,6 +547,7 @@ export function Sidebar({ state, sidebar }: { state: BrowserState; sidebar: Side
       {overlay && panneauHistorique && <HistoryPanel onClose={fermerOverlay} />}
       {overlay && panneauArchive && <ArchivePanel onClose={fermerOverlay} />}
       {overlay && panneauSessions && <WorkSessionsPanel onClose={fermerOverlay} />}
+      {overlay && panneauCibles && <CiblesPanel onClose={fermerOverlay} />}
       {overlay && panneauPermissions && <PermissionsPanel onClose={fermerOverlay} />}
       {overlay && panneauParametres && <SettingsModal sidebar={sidebar} onClose={fermerOverlay} />}
       {overlay && modaleProfil !== null && espaceDuMenu && (

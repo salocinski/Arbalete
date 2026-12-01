@@ -5685,3 +5685,84 @@ test('C114 : la navigation au clavier atteint la barre latérale et la barre de 
     await epinglerBarre(false)
   }
 })
+test('C115 : cibles : réservées à la barre, nom unique, lien, capture et note, page source rouverte, rien depuis l’espace privé', async () => {
+  const refuse = (promesse: Promise<unknown>) =>
+    promesse.then(
+      () => 'ok',
+      () => 'refuse'
+    )
+  // La fenêtre n'y touche pas.
+  expect(await refuse(ui.evaluate(() => window.arbalete.listTargets()))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.createTarget('C115 fenêtre')))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.addTargetItem(1, 'note', 'x')))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.openTargetItem(1)))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.exportTarget(1)))).toBe('refuse')
+  // La barre refuse un nom vide, un identifiant aberrant et un type inconnu.
+  expect(
+    await barreUi.evaluate(() =>
+      Promise.all(
+        ['', '   ', 42, null].map((v) =>
+          window.arbalete.createTarget(v as unknown as string).then(
+            () => 'ok',
+            () => 'refuse'
+          )
+        )
+      )
+    )
+  ).toEqual(['refuse', 'refuse', 'refuse', 'refuse'])
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.openTargetItem(1.5)))).toBe('refuse')
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.addTargetItem(1.5, 'note', 'x')))).toBe('refuse')
+  try {
+    const id = await barreUi.evaluate(() => window.arbalete.createTarget('C115 Voyage'))
+    expect(await refuse(barreUi.evaluate(() => window.arbalete.createTarget('c115 VOYAGE')))).toBe('refuse')
+    expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'image' as 'lien'), id))).toBe(
+      'refuse'
+    )
+    expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'note', '   '), id))).toBe('refuse')
+    // Page de l'onglet actif : lien, capture, puis note.
+    const page = `${origine}/page-a.html?c115`
+    await ui.evaluate((url) => window.arbalete.createTab(url), page)
+    await expect.poll(async () => ongletActif(await etat())?.url).toBe(page)
+    await barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'lien'), id)
+    await barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'capture'), id)
+    await barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'note', ' à relire '), id)
+    const elements = await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)
+    expect(elements.map((e) => e.type)).toEqual(['lien', 'capture', 'note'])
+    expect(elements[0].url).toBe(page)
+    expect(elements[1].url).toBe(page)
+    expect(elements[1].image).toMatch(/^data:image\/jpeg;base64,.{100,}/)
+    expect(elements[2].texte).toBe('à relire')
+    expect((await barreUi.evaluate(() => window.arbalete.listTargets())).find((c) => c.id === id)?.elements).toBe(3)
+    // La page source se rouvre dans un nouvel onglet ; une note n'en a pas.
+    const avant = (await etat()).tabs.length
+    await barreUi.evaluate((i) => window.arbalete.openTargetItem(i), elements[0].id)
+    await expect.poll(async () => (await etat()).tabs.length).toBe(avant + 1)
+    expect(await refuse(barreUi.evaluate((i) => window.arbalete.openTargetItem(i), elements[2].id))).toBe('refuse')
+    // Renommer, retirer un élément.
+    await barreUi.evaluate((i) => window.arbalete.renameTarget(i, 'C115 Veille'), id)
+    expect((await barreUi.evaluate(() => window.arbalete.listTargets())).some((c) => c.nom === 'C115 Veille')).toBe(
+      true
+    )
+    await barreUi.evaluate((i) => window.arbalete.removeTargetItem(i), elements[2].id)
+    expect((await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)).length).toBe(2)
+    // Depuis l'espace privé : aucune page n'est ajoutée (rien ne doit rester sur le disque).
+    await barreUi.evaluate(() => window.arbalete.openPrivateSpace())
+    try {
+      await ui.evaluate((url) => window.arbalete.createTab(url), `${origine}/page-a.html?c115prive`)
+      expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'lien'), id))).toBe('refuse')
+      expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'capture'), id))).toBe('refuse')
+      expect(await refuse(barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'note', 'privée'), id))).toBe(
+        'refuse'
+      )
+    } finally {
+      await ui.evaluate(() => window.arbalete.deleteWorkspace(-1))
+    }
+    expect((await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)).length).toBe(2)
+    // Supprimer la cible supprime son contenu.
+    await barreUi.evaluate((i) => window.arbalete.deleteTarget(i), id)
+    expect(await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)).toEqual([])
+  } finally {
+    for (const c of await barreUi.evaluate(() => window.arbalete.listTargets()))
+      if (c.nom.startsWith('C115')) await barreUi.evaluate((i) => window.arbalete.deleteTarget(i), c.id)
+  }
+})

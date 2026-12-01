@@ -145,7 +145,25 @@ export const MIGRATIONS: readonly string[] = [
     espace INTEGER NOT NULL REFERENCES espace (id) ON DELETE CASCADE,
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
     position INTEGER NOT NULL
-  )`
+  )`,
+  // 16 — Cibles (ARB-158) : tableaux nommés (nom unique, casse ignorée) et leurs éléments (lien, note ou capture JPEG), supprimés
+  // avec leur cible.
+  `CREATE TABLE cible (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    cree_le INTEGER NOT NULL
+  );
+  CREATE TABLE cible_element (
+    id INTEGER PRIMARY KEY,
+    cible INTEGER NOT NULL REFERENCES cible (id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN ('lien', 'note', 'capture')),
+    titre TEXT NOT NULL,
+    url TEXT,
+    texte TEXT,
+    image BLOB,
+    cree_le INTEGER NOT NULL
+  );
+  CREATE INDEX cible_element_cible ON cible_element (cible)`
 ]
 
 export function versionDuSchema(db: DatabaseSync): number {

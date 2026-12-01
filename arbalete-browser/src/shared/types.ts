@@ -13,6 +13,7 @@ import type { DossierOnglet } from './dossiersOnglets'
 import type { ChoixSite, DemandePermission, PermissionSite, ReponsePermission, SitePermissions } from './permissions'
 import type { ElementArchive } from './archivage'
 import type { SessionTravail } from './sessionsTravail'
+import type { Cible, ElementCible, TypeElement } from './cibles'
 import type { RegleRoutage } from './routage'
 import type { MemoireOnglets } from './veille'
 import type { PeriodeEffacement, TypeEffacement, VisiteHistorique } from './historique'
@@ -340,6 +341,19 @@ export type BrowserAPI = {
   duplicateWorkSession: (id: number) => Promise<void>
   deleteWorkSession: (id: number) => Promise<void>
   restoreWorkSession: (id: number) => Promise<void>
+  // Cibles (ARB-158) : tableaux nommés de liens, notes et captures. `addTargetItem` prend la page de l'onglet actif (adresse et titre
+  // lus par le processus principal, jamais envoyés par l'interface ; refusé depuis l'espace privé) ou, pour une note, le texte ;
+  // `openTargetItem` rouvre la page source dans un nouvel onglet ; `exportTarget` écrit un fichier JSON choisi par boîte système
+  // (faux si annulé). Un nom pris est une erreur. Vue de la barre seule.
+  listTargets: () => Promise<Cible[]>
+  createTarget: (nom: string) => Promise<number>
+  renameTarget: (id: number, nom: string) => Promise<void>
+  deleteTarget: (id: number) => Promise<void>
+  listTargetItems: (id: number) => Promise<ElementCible[]>
+  addTargetItem: (id: number, type: TypeElement, texte?: string) => Promise<void>
+  removeTargetItem: (id: number) => Promise<void>
+  openTargetItem: (id: number) => Promise<void>
+  exportTarget: (id: number) => Promise<boolean>
   // Routage des liens (ARB-149) : un lien venu d'une autre application s'ouvre dans l'espace de la première règle active qui lui
   // correspond (motif de domaine, de sous-domaines ou de chemin), sinon dans l'espace affiché. Un motif invalide ou déjà pris, un
   // espace inconnu ou plus de 100 règles sont des erreurs. Vue de la barre seule.

@@ -1,0 +1,10 @@
+# Revue demandée automatiquement au propriétaire pour le code qui porte la sécurité (ARB-92).
+# Le ruleset « 02 - Pull Request Governance » exige la revue d'un owner ; le dernier mot reste au mainteneur.
+
+/arbalete-browser/src/main/ @salocinski
+/arbalete-browser/src/preload/ @salocinski
+/arbalete-browser/src/shared/types.ts @salocinski
+/arbalete-browser/electron-builder.yml @salocinski
+/arbalete-browser/build/ @salocinski
+/.github/ @salocinski
+/SECURITY.md @salocinski

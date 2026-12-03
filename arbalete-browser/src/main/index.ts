@@ -66,7 +66,7 @@ import {
 import { borner } from './bornes.ts'
 import { adresseFichierLocal, filtrerCadres, navigationAutorisee } from './fichierLocal.ts'
 import { AVIS_DUREE_MS, estGeste, estPopup, gesteRecent, placerAvisPopup, POPUPS_MAX, tailleDePopup } from './popup.ts'
-import { autoriserPopups, popupsAutorises } from './donnees/popupsSites.ts'
+import { autoriserPopups, listerPopupsAutorises, popupsAutorises, retirerPopups } from './donnees/popupsSites.ts'
 import { palierZoom, sensDuZoom, type SensZoom } from './zoom.ts'
 import { ecrireZoomSite, hoteZoom, lireZoomSite } from './donnees/zoomSites.ts'
 import {
@@ -147,7 +147,8 @@ import {
   lirePage,
   listerHistorique,
   nommerPage,
-  rechercherPages
+  rechercherPages,
+  supprimerVisitesJour
 } from './donnees/historique.ts'
 import {
   PERIODES_EFFACEMENT,
@@ -221,7 +222,7 @@ import {
   ongletsSansImageDansImage,
   type MemoireOnglets
 } from '../shared/veille.ts'
-import { archiver, listerArchive, retirerDeLArchive } from './donnees/archive.ts'
+import { archiver, listerArchive, retirerDeLArchive, viderArchive } from './donnees/archive.ts'
 import {
   creerSession,
   dupliquerSession,
@@ -245,6 +246,7 @@ import {
   exporterCible,
   listerCibles,
   listerElements,
+  modifierNote,
   renommerCible,
   retirerElement,
   supprimerCible
@@ -3337,6 +3339,23 @@ app.whenReady().then(() => {
     if (estEspacePrive(espaceActif)) return
     reinitialiserSite(base, cle)
   })
+  // Sites autorisés à ouvrir des pop-ups sans geste (ARB-169), pour le profil de l'espace affiché ; rien dans l'espace privé.
+  ipcMain.handle('browser:list-popup-sites', (event) => {
+    exigerBarre(event)
+    try {
+      return base && !estEspacePrive(espaceActif) ? listerPopupsAutorises(base, profilDeEspace(espaceActif)) : []
+    } catch (erreur) {
+      console.error('Pop-ups autorisées non lues :', erreur)
+      return []
+    }
+  })
+  ipcMain.handle('browser:remove-popup-site', (event, hote) => {
+    exigerBarre(event)
+    const cle = hotePourProfil(exigerHoteSite(hote), profilDeEspace(espaceActif))
+    if (!base) throw new Error('Base indisponible')
+    if (estEspacePrive(espaceActif)) return
+    retirerPopups(base, cle)
+  })
   ipcMain.handle('browser:open-palette', (event) => {
     exigerBarre(event)
     ouvrirPalette()
@@ -3366,6 +3385,15 @@ app.whenReady().then(() => {
       return []
     }
   })
+  // Supprime une ligne du panneau (ARB-166) : les visites de cette page ce jour-là ; la page, si elle n'en a plus, quitte aussi
+  // les suggestions et la palette.
+  ipcMain.handle('browser:delete-history-entry', (event, url, date) => {
+    exigerBarre(event)
+    const adresse = exigerTexte(url)
+    const jour = exigerEntier(date)
+    if (!base) throw new Error('Base indisponible')
+    supprimerVisitesJour(base, adresse, jour)
+  })
   ipcMain.handle('browser:open-history-page', (event, url) => {
     exigerBarre(event)
     if (typeof url !== 'string' || !adresseWeb(url) || !base || !lirePage(base, url)) return
@@ -3383,6 +3411,11 @@ app.whenReady().then(() => {
       console.error('Archive non lue :', erreur)
       return []
     }
+  })
+  ipcMain.handle('browser:clear-archive', (event) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    viderArchive(base)
   })
   ipcMain.handle('browser:restore-archived', (event, id) => {
     exigerBarre(event)
@@ -3663,6 +3696,11 @@ app.whenReady().then(() => {
   ipcMain.handle('browser:add-target-item', async (event, id, type, texte) => {
     exigerBarre(event)
     await ajouterACible(exigerEntier(id), type, texte)
+  })
+  ipcMain.handle('browser:update-target-note', (event, id, texte) => {
+    exigerBarre(event)
+    if (!base) throw new Error('Base indisponible')
+    if (!modifierNote(base, exigerEntier(id), texte)) throw new Error("Cet élément n'est pas une note")
   })
   ipcMain.handle('browser:remove-target-item', (event, id) => {
     exigerBarre(event)

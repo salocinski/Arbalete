@@ -3,7 +3,7 @@ import { ARCHIVE_GARDEE_MAX, type ElementArchive } from '../../shared/archivage.
 import { enTransaction } from './transaction.ts'
 
 // Archive des onglets (ARB-64) : les plus récents d'abord, ARCHIVE_GARDEE_MAX au plus (les plus anciens sont oubliés).
-// shortcut: la limite est fixe, sans écran pour vider l'archive ni la retrouver au-delà ; à régler si l'usage la déborde.
+// shortcut: la limite est fixe et l'archive ne se parcourt pas au-delà ; à régler si l'usage la déborde.
 export type AArchiver = { url: string; titre: string; espace: number | null; date?: number }
 
 // Range ces onglets d'un bloc : un échec n'en laisse aucun à moitié écrit, et l'appelant ne ferme alors rien.
@@ -26,6 +26,11 @@ export function listerArchive(db: DatabaseSync): ElementArchive[] {
   return (
     db.prepare('SELECT id, url, titre, date FROM archive ORDER BY date DESC, id DESC').all() as ElementArchive[]
   ).map((ligne) => ({ ...ligne }))
+}
+
+// Vide toute l'archive (ARB-167) ; rend le nombre d'éléments supprimés.
+export function viderArchive(db: DatabaseSync): number {
+  return Number(db.prepare('DELETE FROM archive').run().changes)
 }
 
 // Sort l'élément de l'archive et le rend ; undefined si l'id n'y est plus (déjà rouvert depuis une autre vue).

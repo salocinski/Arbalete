@@ -15,6 +15,7 @@ import {
   listerHistorique,
   nommerPage,
   rechercherPages,
+  supprimerVisitesJour,
   LONGUEUR_MOT_MAX,
   MOTS_MAX
 } from './historique.ts'
@@ -247,5 +248,41 @@ test('effacer depuis une date retire les visites récentes, les pages sans visit
   effacerHistorique(db, 0)
   deepStrictEqual(listerHistorique(db, ''), [])
   strictEqual(lirePage(db, 'https://mixte.example/'), undefined)
+  db.close()
+})
+
+// Suppression d'une ligne du panneau (ARB-166).
+test('supprimer une ligne retire les visites de cette page ce jour-là seulement, pas les autres jours ni les autres pages', () => {
+  const db = ouvrirBase(':memory:')
+  const lundiMatin = new Date(2026, 0, 12, 9, 0).getTime()
+  const lundiSoir = new Date(2026, 0, 12, 20, 0).getTime()
+  const mardi = new Date(2026, 0, 13, 10, 0).getTime()
+  ajouterVisite(db, 'https://a.example/', 'A', lundiMatin)
+  ajouterVisite(db, 'https://a.example/', 'A', lundiSoir)
+  ajouterVisite(db, 'https://a.example/', 'A', mardi)
+  ajouterVisite(db, 'https://b.example/', 'B', lundiSoir)
+  strictEqual(supprimerVisitesJour(db, 'https://a.example/', lundiSoir), true)
+  deepStrictEqual(datesDesVisites(db, 'https://a.example/'), [mardi])
+  deepStrictEqual(lirePage(db, 'https://a.example/'), {
+    url: 'https://a.example/',
+    titre: 'A',
+    visites: 1,
+    derniereVisite: mardi
+  })
+  strictEqual(lirePage(db, 'https://b.example/')?.visites, 1)
+  db.close()
+})
+
+test('une page sans visite restante quitte l’historique et les suggestions ; une ligne absente ne change rien', () => {
+  const db = ouvrirBase(':memory:')
+  const jour = new Date(2026, 0, 12, 9, 0).getTime()
+  ajouterVisite(db, 'https://seule.example/', 'Seule', jour)
+  strictEqual(supprimerVisitesJour(db, 'https://seule.example/', jour + 86_400_000 * 3), false)
+  strictEqual(supprimerVisitesJour(db, 'https://inconnue.example/', jour), false)
+  strictEqual(lirePage(db, 'https://seule.example/')?.visites, 1)
+  strictEqual(supprimerVisitesJour(db, 'https://seule.example/', jour), true)
+  strictEqual(lirePage(db, 'https://seule.example/'), undefined)
+  deepStrictEqual(rechercherPages(db, 'seule'), [])
+  deepStrictEqual(listerHistorique(db, ''), [])
   db.close()
 })

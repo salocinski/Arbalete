@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { deepStrictEqual, strictEqual } from 'node:assert/strict'
 import { test } from 'node:test'
 import { ARCHIVE_GARDEE_MAX } from '../../shared/archivage.ts'
-import { archiver, listerArchive, retirerDeLArchive } from './archive.ts'
+import { archiver, listerArchive, retirerDeLArchive, viderArchive } from './archive.ts'
 import { ouvrirBase } from './base.ts'
 import { creerEspace } from './espaces.ts'
 import { MIGRATIONS, appliquerMigrations } from './migrations.ts'
@@ -91,4 +91,21 @@ test('le délai d’archivage se relit, et une valeur inconnue redonne 12 heures
   db.prepare(`UPDATE etat SET valeur = '7' WHERE cle = 'pref.archivage.heures'`).run()
   strictEqual(lireReglages(db).archivageHeures, 12)
   strictEqual(lirePreference(db, 'archivage.heures'), '7')
+})
+
+test('vider l’archive supprime tous les éléments et rend leur nombre (ARB-167)', () => {
+  const db = ouvrirBase(':memory:')
+  strictEqual(viderArchive(db), 0)
+  archiver(
+    db,
+    [
+      { url: 'https://a.test/', titre: 'A', espace: null },
+      { url: 'https://b.test/', titre: 'B', espace: null }
+    ],
+    1000
+  )
+  strictEqual(viderArchive(db), 2)
+  deepStrictEqual(listerArchive(db), [])
+  archiver(db, [{ url: 'https://c.test/', titre: 'C', espace: null }], 2000)
+  strictEqual(listerArchive(db).length, 1)
 })

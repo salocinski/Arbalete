@@ -110,7 +110,7 @@ export function rechercherPages(db: DatabaseSync, texte: string, limite = 5): Pa
 // Panneau Historique (ARB-52) : les visites les plus récentes d'abord, filtrées par les mêmes mots que les suggestions (sans
 // texte, toutes). Une page visitée plusieurs fois le même jour (heure locale) n'y figure qu'une fois, à sa dernière visite
 // de ce jour ; le regroupement par jour lui-même est dans src/shared/historique.ts.
-// shortcut: 200 lignes au plus, sans pagination ni suppression d'une entrée isolée (l'effacement se fait par période, ARB-54).
+// shortcut: 200 lignes au plus, sans pagination (une ligne se supprime depuis ARB-166, le reste par période, ARB-54).
 export const HISTORIQUE_MAX = 200
 
 export type VisiteJour = { url: string; titre: string; date: number }
@@ -131,10 +131,31 @@ export function listerHistorique(db: DatabaseSync, texte: string, limite = HISTO
 export function effacerHistorique(db: DatabaseSync, depuis: number): void {
   enTransaction(db, () => {
     db.prepare('DELETE FROM visite WHERE date >= ?').run(depuis)
-    db.exec('DELETE FROM page WHERE id NOT IN (SELECT page FROM visite)')
-    // shortcut: recalcule les compteurs de toutes les pages (synchrone, index visite_page) ; à limiter aux pages touchées si l'historique devient très gros.
-    db.exec(`UPDATE page SET
-      visites = (SELECT COUNT(*) FROM visite WHERE visite.page = page.id),
-      derniere_visite = (SELECT MAX(date) FROM visite WHERE visite.page = page.id)`)
+    nettoyerPages(db)
+  })
+}
+
+// Dans la transaction de l'appelant, après une suppression de visites : une page sans visite disparaît, les autres voient leur
+// nombre de visites et leur dernière visite recalculés.
+function nettoyerPages(db: DatabaseSync): void {
+  db.exec('DELETE FROM page WHERE id NOT IN (SELECT page FROM visite)')
+  // shortcut: recalcule les compteurs de toutes les pages (synchrone, index visite_page) ; à limiter aux pages touchées si l'historique devient très gros.
+  db.exec(`UPDATE page SET
+    visites = (SELECT COUNT(*) FROM visite WHERE visite.page = page.id),
+    derniere_visite = (SELECT MAX(date) FROM visite WHERE visite.page = page.id)`)
+}
+
+// Supprime une ligne du panneau (ARB-166) : les visites de cette page le jour (heure locale) de `date`, les autres jours et les
+// autres pages restent. Rend faux si la page est inconnue ou n'a pas de visite ce jour-là.
+export function supprimerVisitesJour(db: DatabaseSync, url: string, date: number): boolean {
+  return enTransaction(db, () => {
+    const { changes } = db
+      .prepare(
+        `DELETE FROM visite WHERE page = (SELECT id FROM page WHERE url = ?)
+      AND date(date / 1000, 'unixepoch', 'localtime') = date(? / 1000, 'unixepoch', 'localtime')`
+      )
+      .run(url, date)
+    if (changes > 0) nettoyerPages(db)
+    return changes > 0
   })
 }

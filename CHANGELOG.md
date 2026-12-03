@@ -2,6 +2,17 @@
 
 Toutes les évolutions notables d'Arbalète. Versions à 4 segments (`MAJEUR.MINEUR.CORRECTIF.MICRO`), gérées par `/ship`.
 
+## [0.12.44.50] - 2026-12-01
+
+### Ajouté
+- Historique (ARB-166) : une corbeille supprime une ligne du panneau, c'est-à-dire les visites de cette page ce jour-là ; une page sans visite restante disparaît aussi des suggestions et de la palette.
+- Archive (ARB-167) : le bouton « Vider l'archive » supprime tous les onglets archivés, après un second clic de confirmation.
+- Cibles (ARB-168) : une note se modifie (crayon, Entrée pour valider, Échap pour annuler) ; elle garde sa place et sa date de création.
+- Permissions (ARB-169) : le panneau des permissions liste les sites autorisés à ouvrir des pop-ups sans geste et permet de retirer chaque autorisation.
+
+### Limites
+- La suppression d'une ligne d'historique est sans confirmation. La liste des pop-ups autorisées suit le profil de l'espace affiché.
+
 ## [0.12.44.49] - 2026-12-01
 
 ### Ajouté

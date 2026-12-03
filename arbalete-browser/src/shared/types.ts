@@ -204,6 +204,8 @@ export type BrowserAPI = {
   // Seule la vue de la barre, qui affiche le panneau, les appelle.
   searchHistory: (text: string) => Promise<VisiteHistorique[]>
   openHistoryPage: (url: string) => Promise<void>
+  // Supprime une ligne du panneau (ARB-166) : les visites de la page ce jour-là (heure locale de `date`), pas les autres jours.
+  deleteHistoryEntry: (url: string, date: number) => Promise<void>
   // Effacement (ARB-54) : l'historique depuis la période choisie ; cookies et cache, en entier. Période et types hors listes refusés.
   clearBrowsingData: (period: PeriodeEffacement, types: TypeEffacement[]) => Promise<void>
   // Recherche dans la page (ARB-70), pilotée par la seule vue de la recherche. `next` : continuer la recherche en cours
@@ -229,6 +231,9 @@ export type BrowserAPI = {
   listSitePermissions: () => Promise<SitePermissions[]>
   setSitePermission: (hote: string, permission: PermissionSite, choix: ChoixSite) => Promise<void>
   resetSitePermissions: (hote: string) => Promise<void>
+  // Sites autorisés à ouvrir des pop-ups sans geste (ARB-169), pour le profil de l'espace affiché ; `removePopupSite` les limite de nouveau.
+  listPopupSites: () => Promise<string[]>
+  removePopupSite: (hote: string) => Promise<void>
   allowPopups: () => Promise<void>
   closePopupNotice: () => Promise<void>
   // Infobulle (ARB-126) : la fenêtre et la vue de la barre la montrent sous un élément (rectangle dans leur propre vue), le texte
@@ -354,6 +359,8 @@ export type BrowserAPI = {
   deleteTarget: (id: number) => Promise<void>
   listTargetItems: (id: number) => Promise<ElementCible[]>
   addTargetItem: (id: number, type: TypeElement, texte?: string) => Promise<void>
+  // Remplace le texte d'une note (ARB-168) ; l'élément garde sa place et sa date. Un élément qui n'est pas une note est refusé.
+  updateTargetNote: (id: number, texte: string) => Promise<void>
   removeTargetItem: (id: number) => Promise<void>
   openTargetItem: (id: number) => Promise<void>
   exportTarget: (id: number) => Promise<boolean>
@@ -368,6 +375,8 @@ export type BrowserAPI = {
   setArchiveDelay: (heures: number) => Promise<void>
   listArchive: () => Promise<ElementArchive[]>
   restoreArchived: (id: number) => Promise<void>
+  // Vide toute l'archive (ARB-167).
+  clearArchive: () => Promise<void>
   // Mise en veille (ARB-78) : délai en minutes avant que la page d'un onglet laissé de côté soit fermée (liste fermée,
   // 0 : jamais) ; `getMemory` rend la mémoire des pages chargées (Mo) et le nombre d'onglets sans page.
   setSleepDelay: (minutes: number) => Promise<void>

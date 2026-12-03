@@ -5785,3 +5785,50 @@ test('C115 : cibles : réservées à la barre, nom unique, lien, capture et note
       if (c.nom.startsWith('C115')) await barreUi.evaluate((i) => window.arbalete.deleteTarget(i), c.id)
   }
 })
+
+test('C117 : suppression d’une ligne d’historique, archive vidée, note modifiée, pop-ups retirées : réservées à la barre, arguments validés', async () => {
+  const refuse = (promesse: Promise<unknown>) =>
+    promesse.then(
+      () => 'ok',
+      () => 'refuse'
+    )
+  // La fenêtre n'y touche pas.
+  expect(await refuse(ui.evaluate(() => window.arbalete.deleteHistoryEntry('https://a.test/', 1)))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.clearArchive()))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.updateTargetNote(1, 'x')))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.listPopupSites()))).toBe('refuse')
+  expect(await refuse(ui.evaluate(() => window.arbalete.removePopupSite('a.test')))).toBe('refuse')
+  // La barre refuse les arguments aberrants.
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.deleteHistoryEntry(42 as unknown as string, 1)))).toBe(
+    'refuse'
+  )
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.deleteHistoryEntry('https://a.test/', 1.5)))).toBe(
+    'refuse'
+  )
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.updateTargetNote(1.5, 'x')))).toBe('refuse')
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.removePopupSite('a b/c')))).toBe('refuse')
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.removePopupSite('p@x.fr')))).toBe('refuse')
+  // Et accepte les bons : une ligne absente, l'archive (même vide), une liste de sites.
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.deleteHistoryEntry('https://absente.test/', 1)))).toBe(
+    'ok'
+  )
+  expect(await refuse(barreUi.evaluate(() => window.arbalete.clearArchive()))).toBe('ok')
+  expect(Array.isArray(await barreUi.evaluate(() => window.arbalete.listPopupSites()))).toBe(true)
+  // Une note se modifie, un texte vide est refusé, un lien n'est pas une note.
+  try {
+    const id = await barreUi.evaluate(() => window.arbalete.createTarget('C117 Notes'))
+    await barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'note', 'avant'), id)
+    const [note] = await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)
+    await barreUi.evaluate((n) => window.arbalete.updateTargetNote(n, ' après '), note.id)
+    expect(await refuse(barreUi.evaluate((n) => window.arbalete.updateTargetNote(n, '  '), note.id))).toBe('refuse')
+    const [relue] = await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)
+    expect([relue.id, relue.texte, relue.cree]).toEqual([note.id, 'après', note.cree])
+    await barreUi.evaluate((i) => window.arbalete.addTargetItem(i, 'lien'), id)
+    const lien = (await barreUi.evaluate((i) => window.arbalete.listTargetItems(i), id)).find((e) => e.type === 'lien')
+    if (lien)
+      expect(await refuse(barreUi.evaluate((n) => window.arbalete.updateTargetNote(n, 'x'), lien.id))).toBe('refuse')
+  } finally {
+    for (const c of await barreUi.evaluate(() => window.arbalete.listTargets()))
+      if (c.nom.startsWith('C117')) await barreUi.evaluate((i) => window.arbalete.deleteTarget(i), c.id)
+  }
+})

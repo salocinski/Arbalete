@@ -134,6 +134,15 @@ export function ajouterElement(db: DatabaseSync, cible: number, e: NouvelElement
   )
 }
 
+// Remplace le texte d'une note (ARB-168) : l'élément garde sa place (id) et sa date de création. Faux si l'id n'est pas celui
+// d'une note ; un texte vide ou trop long est refusé comme à la création.
+export function modifierNote(db: DatabaseSync, id: number, texte: unknown): boolean {
+  validerId(id)
+  const propre = noteValide(texte)
+  if (!propre) throw new Error('Note vide ou trop longue')
+  return db.prepare("UPDATE cible_element SET texte = ? WHERE id = ? AND type = 'note'").run(propre, id).changes > 0
+}
+
 export function retirerElement(db: DatabaseSync, id: number): boolean {
   validerId(id)
   return db.prepare('DELETE FROM cible_element WHERE id = ?').run(id).changes > 0

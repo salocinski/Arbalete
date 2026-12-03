@@ -3,7 +3,13 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { CAPTURES_CIBLE_MAX, CIBLES_MAX, ELEMENTS_CIBLE_MAX, OCTETS_CAPTURE_MAX } from '../../shared/cibles.ts'
+import {
+  CAPTURES_CIBLE_MAX,
+  CIBLES_MAX,
+  ELEMENTS_CIBLE_MAX,
+  LONGUEUR_MAX_NOTE,
+  OCTETS_CAPTURE_MAX
+} from '../../shared/cibles.ts'
 import {
   adresseElement,
   ajouterElement,
@@ -12,6 +18,7 @@ import {
   exporterCible,
   listerCibles,
   listerElements,
+  modifierNote,
   renommerCible,
   retirerElement,
   supprimerCible
@@ -162,4 +169,29 @@ test('l’export garde le nom et les éléments sans id, l’écriture ne laisse
   } finally {
     rmSync(dossier, { recursive: true, force: true })
   }
+})
+
+test('modifier une note garde sa place et sa date, refuse un texte invalide et ne touche que les notes (ARB-168)', () => {
+  const db = ouvrirBase(':memory:')
+  const cible = creerCible(db, 'Voyage', 1)
+  const lien = ajouterElement(db, cible, { type: 'lien', titre: 'A', url: 'https://a.test/' }, 5)
+  const note = ajouterElement(db, cible, { type: 'note', titre: '', texte: 'avant' }, 6)
+  const autre = ajouterElement(db, cible, { type: 'note', titre: '', texte: 'autre' }, 7)
+  strictEqual(modifierNote(db, note, '  après  '), true)
+  deepStrictEqual(
+    listerElements(db, cible).map((e) => [e.id, e.type, e.texte, e.cree]),
+    [
+      [lien, 'lien', undefined, 5],
+      [note, 'note', 'après', 6],
+      [autre, 'note', 'autre', 7]
+    ]
+  )
+  throws(() => modifierNote(db, note, ''))
+  throws(() => modifierNote(db, note, '   '))
+  throws(() => modifierNote(db, note, 'x'.repeat(LONGUEUR_MAX_NOTE + 1)))
+  throws(() => modifierNote(db, note, 42))
+  strictEqual(listerElements(db, cible)[1].texte, 'après')
+  strictEqual(modifierNote(db, lien, 'texte'), false)
+  strictEqual(modifierNote(db, 9999, 'texte'), false)
+  strictEqual(listerElements(db, cible)[0].texte, undefined)
 })

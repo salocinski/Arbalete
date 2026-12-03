@@ -26,6 +26,8 @@ export function CiblesPanel({ onClose }: { onClose: () => void }) {
   const [nom, setNom] = useState('')
   const [nouveau, setNouveau] = useState('')
   const [note, setNote] = useState('')
+  // Note en cours de modification (ARB-168) : son id et le texte saisi.
+  const [edition, setEdition] = useState<{ id: number; texte: string } | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -73,6 +75,7 @@ export function CiblesPanel({ onClose }: { onClose: () => void }) {
     if (event.key === 'Escape') annuler()
   }
   const ouvrir = (cible: Cible) => {
+    setEdition(null)
     setOuverte(cible)
     setElements([])
     setErreur(null)
@@ -98,7 +101,31 @@ export function CiblesPanel({ onClose }: { onClose: () => void }) {
           {elements.length === 0 && <li className="palette-vide">Cible vide</li>}
           {elements.map((e) => (
             <li key={e.id} className="profiles-row cible-element" data-testid="cible-element" data-type={e.type}>
-              <span className="workspace-name">{e.type === 'note' ? e.texte : e.titre}</span>
+              {edition?.id === e.id ? (
+                <Input
+                  autoFocus
+                  value={edition.texte}
+                  maxLength={LONGUEUR_MAX_NOTE}
+                  aria-label="Texte de la note"
+                  onChange={(event) => setEdition({ id: e.id, texte: event.target.value })}
+                  onKeyDown={touches(
+                    () =>
+                      noteValide(edition.texte) &&
+                      lancer(
+                        () => window.arbalete.updateTargetNote(e.id, edition.texte),
+                        () => setEdition(null)
+                      ),
+                    () => setEdition(null)
+                  )}
+                />
+              ) : (
+                <span className="workspace-name">{e.type === 'note' ? e.texte : e.titre}</span>
+              )}
+              {e.type === 'note' && edition?.id !== e.id && (
+                <IconButton title="Modifier la note" onClick={() => setEdition({ id: e.id, texte: e.texte ?? '' })}>
+                  <Pencil size={14} />
+                </IconButton>
+              )}
               {e.image && <img className="cible-vignette" src={e.image} alt={`Capture de ${e.titre}`} />}
               {e.url && (
                 <IconButton

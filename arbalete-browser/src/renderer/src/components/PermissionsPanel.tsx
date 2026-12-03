@@ -17,12 +17,15 @@ const LIBELLES: Record<ChoixSite, string> = { demander: 'Demander', autoriser: '
 
 export function PermissionsPanel({ onClose }: { onClose: () => void }) {
   const [sites, setSites] = useState<SitePermissions[] | null>(null)
+  const [popups, setPopups] = useState<string[]>([])
   const [erreur, setErreur] = useState('')
-  const relire = () =>
-    window.arbalete.listSitePermissions().then(
+  const relire = () => {
+    void window.arbalete.listPopupSites().then(setPopups, () => setPopups([]))
+    return window.arbalete.listSitePermissions().then(
       (liste) => setSites(liste),
       () => setSites([])
     )
+  }
   useEffect(() => {
     void relire()
   }, [])
@@ -35,6 +38,19 @@ export function PermissionsPanel({ onClose }: { onClose: () => void }) {
       <div className="palette-liste" data-testid="permissions-panel">
         {sites?.length === 0 && <p className="palette-vide">Aucun site n’a de choix mémorisé</p>}
         {erreur && <p role="alert">{erreur}</p>}
+        {popups.length > 0 && (
+          <section aria-label="Pop-ups autorisées" className="permission-site" data-testid="popup-sites">
+            <h3 className="history-day">Pop-ups autorisées sans geste</h3>
+            {popups.map((hote) => (
+              <div key={hote} className="permission-site-tete" data-testid="popup-site">
+                <span>{hote}</span>
+                <Button variant="secondary" size="sm" onClick={() => agir(window.arbalete.removePopupSite(hote))}>
+                  Retirer
+                </Button>
+              </div>
+            ))}
+          </section>
+        )}
         {sites?.map((site) => (
           <section key={site.hote} aria-label={site.hote} className="permission-site" data-testid="permission-site">
             <div className="permission-site-tete">

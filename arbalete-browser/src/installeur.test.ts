@@ -146,8 +146,8 @@ test('les fuses d’electron-builder.yml sont ceux que dist.mjs relit sur le bin
   const fuses = fusesConfigures()
   const attendus = Object.fromEntries(Object.entries(FUSES_ATTENDUS).map(([nom, v]) => [nom, String(v)]))
   assert.deepEqual(Object.fromEntries(fuses), attendus)
-  // L'interface est chargée en file:// tant qu'ARB-138 n'est pas fait : ce fuse reste à sa valeur par défaut.
-  assert.equal(fuses.has('grantFileProtocolExtraPrivileges'), false)
+  // ARB-138 : l'interface n'est plus en file://, le fuse est coupé.
+  assert.equal(fuses.get('grantFileProtocolExtraPrivileges'), 'false')
 })
 
 test('scripts/dist.mjs relit les fuses sur le binaire produit (ARB-137)', () => {

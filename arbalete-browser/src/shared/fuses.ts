@@ -12,14 +12,15 @@ const NOMS_V1 = [
   'grantFileProtocolExtraPrivileges'
 ]
 
-// Les fuses posés par electronFuses d'electron-builder.yml ; grantFileProtocolExtraPrivileges reste à sa valeur par défaut
-// tant que l'interface est chargée en file:// (ARB-138).
+// Les fuses posés par electronFuses d'electron-builder.yml (grantFileProtocolExtraPrivileges coupé depuis ARB-138 : interface
+// servie sous arbalete://).
 export const FUSES_ATTENDUS: Record<string, boolean> = {
   runAsNode: false,
   enableNodeCliInspectArguments: false,
   enableNodeOptionsEnvironmentVariable: false,
   onlyLoadAppFromAsar: true,
-  enableEmbeddedAsarIntegrityValidation: true
+  enableEmbeddedAsarIntegrityValidation: true,
+  grantFileProtocolExtraPrivileges: false
 }
 
 // Position du marqueur dans les octets (Uint8Array : ce fichier est vérifié aussi sans types Node).

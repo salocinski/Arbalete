@@ -29,6 +29,7 @@ export function navigationAutorisee(depuis: string, vers: string): boolean {
 // page file:, un iframe (web ou data:) ou une redirection (même du cadre principal) peut donc aller vers un fichier local, déjà accessible à cette page, et Chromium garde sa propre
 // garde ; à affiner avec details.initiator si un cas réel apparaît.
 export function cadreAutorise(depuis: string, vers: string): boolean {
+  if (/^arbalete:/i.test(vers)) return false // l'interface (ARB-138) n'est jamais un cadre de page
   if (!/^file:/i.test(vers)) return true
   return adresseFichierLocal(vers) !== null && /^file:/i.test(depuis)
 }

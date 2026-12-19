@@ -19,8 +19,6 @@ sur la CI. L'essentiel reste dans `CLAUDE.md` (barrière avant PR, règles, conv
 
 ## Cycle de travail avec gstack
 
-## Cycle de travail avec gstack
-
 gstack enchaîne Réfléchir → Planifier → Construire → Revoir → Tester → Livrer → Rétro. Correspondance
 avec le tableau `kanban.html` :
 
@@ -43,8 +41,6 @@ modifications à une zone (ex. `arbalete-browser/src/renderer` pendant EP-05).
 
 
 ## Audits de sécurité
-
-### Audits de sécurité
 
 Deux niveaux complémentaires :
 
@@ -70,8 +66,6 @@ d'un site), les skills `ios-*`, `/supabase`, `/ubicloud`.
 
 ## Installation de gstack
 
-## gstack (recommended)
-
 This project uses [gstack](https://github.com/garrytan/gstack) for AI-assisted workflows.
 Install it for the best experience (Windows : Git for Windows, Bun et Node.js requis) :
 
@@ -83,8 +77,6 @@ cd $HOME\.claude\skills\gstack
 
 Skills like /qa, /ship, /review, /investigate, and /browse become available after install.
 Use ~/.claude/skills/gstack/... for gstack file paths.
-
-## Skill routing
 
 ## Skill routing
 

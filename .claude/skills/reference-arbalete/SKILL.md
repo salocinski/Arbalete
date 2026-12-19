@@ -1,6 +1,6 @@
 ---
-name: Reference Arbalète
-description: Référence détaillée d'Arbalète : inventaire module par module de arbalete-browser/src (rôle, canaux IPC, tables SQLite, tests) et contrat de régression C1–C117 avec les procédures Playwright. À charger avant de modifier un module, d'ajouter un canal IPC ou une table, ou de toucher aux tests.
+name: reference-arbalete
+description: "Référence détaillée d'Arbalète : inventaire module par module d'arbalete-browser/src (rôle, canaux IPC, tables SQLite, tests) et contrat de régression C1–C117 avec les procédures Playwright. À charger avant de modifier un module, d'ajouter un canal IPC ou une table, ou de toucher aux tests."
 ---
 
 # Référence Arbalète
@@ -18,7 +18,8 @@ l'essentiel : identité, sources de vérité, commandes, règles d'architecture,
 
 ## Règles d'usage
 
-- Lire le fichier utile, pas les deux : `modules.md` pour le code, `contrat-regression.md` pour les tests.
+- Lire le fichier utile, pas les trois : `modules.md` pour le code, `contrat-regression.md` pour les tests,
+  `workflow.md` pour un `/ship`, la CI ou un audit.
 - La source de vérité du backlog reste `kanban.html` ; cette skill ne le remplace pas.
 - Après une carte qui ajoute un module, un canal, une table ou un test, mettre à jour le fichier concerné
   dans la même PR (l'inventaire doit rester vrai).

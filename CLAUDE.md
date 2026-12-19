@@ -25,8 +25,10 @@ audits). Mettre ces fichiers à jour dans la PR qui ajoute un module, un canal, 
 | Versions, identité, licence | `VERSION`, `CHANGELOG.md`, `branding/`, **GPL-3.0-or-later** (aucune dépendance incompatible) |
 | Contribution externe | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/CODEOWNERS` |
 
-Miroir public (ARB-90) : issues #169 à #181 et GitHub Project « Arbalète : backlog » ; les cartes internes
-(ARB-90, 91, 141) n'y sont pas. Un ticket démarré passe à `doing`, un ticket fini à `done` dans `kanban.html`,
+Miroir public (ARB-90) : issues #169 à #181 et GitHub Project « Arbalète : backlog »
+(https://github.com/users/salocinski/projects/1) ; les cartes internes (ARB-90, 91, 141) n'y sont pas.
+Signalement de conduite : avis privé GitHub (ARB-89, `CODE_OF_CONDUCT.md`).
+Un ticket démarré passe à `doing`, un ticket fini à `done` dans `kanban.html`,
 dans la PR du ticket. Si un skill gstack (`/ship`, `/review`…) propose `TODOS.md`, répondre **Skip** et
 signaler l'élément pour le tableau.
 
@@ -44,7 +46,7 @@ latérale), `tests/` (Playwright), `scripts/`, `electron-builder.yml`, `vite-csp
 | `npm run dev` | Application Electron en développement |
 | `npm run dev:web` | Aperçu navigateur de l'interface, http://localhost:5180 (API simulée) |
 | `npm run typecheck` | `tsc -b` des trois cibles (node, web, test) |
-| `npm run lint` / `npm run format:check` | Oxlint / Prettier (120 colonnes, sans point-virgule) |
+| `npm run lint` / `npm run format` / `npm run format:check` | Oxlint / Prettier (120 colonnes, sans point-virgule) |
 | `npm run test:unit` | Tests `node:test` sous le Node d'Electron, sans build |
 | `npm run test:smoke` | Build puis Playwright (app construite et mode développement) |
 | `npm run build` / `npm run build:web` | Build Electron dans `out/` / aperçu dans `out/web/` |
@@ -105,7 +107,9 @@ IPC : `npm run dev` sous Windows.
 ## Deploy
 
 Aucun déploiement (application de bureau) : `/land-and-deploy`, `/canary` et `/setup-deploy` ne s'appliquent
-pas. La distribution relève d'EP-14 (installeur NSIS, signature SignPath, Releases GitHub, mises à jour).
+pas. La distribution relève d'EP-14 (installeur NSIS, signature SignPath, Releases GitHub, mises à jour) :
+reste à ouvrir le compte SignPath et à régler la variable et le secret du dépôt avant la première Release
+signée.
 
 ## Cycle de travail et sécurité
 

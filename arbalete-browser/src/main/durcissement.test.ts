@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { deepEqual, equal, throws } from 'node:assert/strict'
 import { estAboutBlank, retourPermis } from './aboutBlank.ts'
 import { borner } from './bornes.ts'
@@ -55,4 +56,13 @@ test('estAboutBlank reconnaît les variantes et retourPermis plafonne les retour
   equal(retourPermis(second!, 3_000), null)
   // La fenêtre glisse : le plus ancien retour sort au bout de 60 s.
   deepEqual(retourPermis(second!, 61_000), [2_000, 61_000])
+})
+
+test('un écouteur web-contents-created refuse par défaut les fenêtres et les webviews (ARB-140)', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+  const corps = /app\.on\('web-contents-created'[\s\S]*?\n\}\)/.exec(source)?.[0] ?? ''
+  equal(corps.includes("setWindowOpenHandler(() => ({ action: 'deny' }))"), true)
+  equal(corps.includes("'will-attach-webview'"), true)
+  // L'écouteur est posé avant que l'application soit prête : aucune vue ne lui échappe.
+  equal(source.indexOf("app.on('web-contents-created'") < source.indexOf('app.whenReady()'), true)
 })

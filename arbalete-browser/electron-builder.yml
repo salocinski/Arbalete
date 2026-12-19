@@ -10,7 +10,7 @@ files:
   - package.json
 asar: true
 # ARB-137 : fuses posés sur le binaire empaqueté (docs/securite/arb-11-checklist-electron.md, E1). grantFileProtocolExtraPrivileges
-# reste à sa valeur par défaut : l'interface est chargée en file:// (ARB-138).
+# est coupé depuis ARB-138 : l'interface est servie sous arbalete://interface/ (src/main/protocoleInterface.ts).
 electronFuses:
   runAsNode: false
   enableNodeCliInspectArguments: false
@@ -19,6 +19,7 @@ electronFuses:
   # d'electron-updater, n'en dépend pas) ; à revoir si un besoin réel de Node derrière un proxy TLS apparaît.
   enableNodeOptionsEnvironmentVariable: false
   enableEmbeddedAsarIntegrityValidation: true
+  grantFileProtocolExtraPrivileges: false
 # Écrit app-update.yml dans l'application et latest.yml à côté de l'installeur (lus par electron-updater, ARB-77).
 publish:
   provider: github

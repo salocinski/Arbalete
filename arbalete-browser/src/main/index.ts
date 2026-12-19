@@ -1,6 +1,7 @@
 import {
   app,
   net,
+  protocol,
   BrowserWindow,
   Menu,
   clipboard,
@@ -19,7 +20,7 @@ import {
 import { mkdirSync, statSync, readFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
-import { pathToFileURL } from 'node:url'
+import { PAGE_INTERFACE, SCHEMA_INTERFACE, estAdresseInterface, servirInterface } from './protocoleInterface.ts'
 import { autoUpdater } from 'electron-updater'
 import { creerMiseAJour } from './miseAJour.ts'
 import type {
@@ -263,7 +264,11 @@ import {
 import { ajouterRegle, activerRegle, deplacerRegle, lireRegles, supprimerRegle } from './donnees/reglesRoutage.ts'
 import { espaceDeDestination } from '../shared/routage.ts'
 
-const CHEMIN_INTERFACE = join(__dirname, '../renderer/index.html')
+const RACINE_INTERFACE = join(__dirname, '../renderer')
+// ARB-138 : l'interface empaquetée est servie sous arbalete://interface/ ; le schéma est déclaré avant app.ready.
+protocol.registerSchemesAsPrivileged([
+  { scheme: SCHEMA_INTERFACE, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
+])
 // Icône lue sur disque : resources/ en développement, extraResources de l'installeur (hors app.asar) une fois empaquetée.
 const CHEMIN_ICONE = app.isPackaged
   ? join(process.resourcesPath, 'icone.ico')
@@ -2837,7 +2842,6 @@ function activeRecord(): TabRecord | undefined {
 // L'interface est servie par Vite en développement (ELECTRON_RENDERER_URL) et depuis out/renderer en build.
 // Lue une seule fois (ARB-105) ; une app empaquetée ignore la variable.
 const URL_DEV = lireUrlDev(process.env.ELECTRON_RENDERER_URL, app.isPackaged)
-const CHEMIN_URL_INTERFACE = pathToFileURL(CHEMIN_INTERFACE).pathname
 
 function estUrlInterface(url: string): boolean {
   let adresse: URL
@@ -2847,8 +2851,7 @@ function estUrlInterface(url: string): boolean {
     return false
   }
   if (URL_DEV) return adresse.origin === URL_DEV.origin
-  // L'hôte vide écarte un chemin UNC (file://serveur/...) de même chemin que l'interface.
-  return adresse.protocol === 'file:' && adresse.host === '' && adresse.pathname === CHEMIN_URL_INTERFACE
+  return estAdresseInterface(url)
 }
 
 // Seul le cadre principal des vues de l'interface (fenêtre et barre latérale) pilote le processus principal (ARB-14) :
@@ -2908,7 +2911,9 @@ function chargerInterface(contenu: WebContents, vue?: string) {
     if (vue) url.searchParams.set('vue', vue)
     void contenu.loadURL(url.href)
   } else {
-    void contenu.loadFile(CHEMIN_INTERFACE, vue ? { query: { vue } } : undefined)
+    const url = new URL(PAGE_INTERFACE)
+    if (vue) url.searchParams.set('vue', vue)
+    void contenu.loadURL(url.href)
   }
 }
 
@@ -3043,6 +3048,7 @@ app.whenReady().then(() => {
   // l'interface (Ctrl+Maj+I, avec window.arbalete dans la console) et la recharge (Ctrl+R). Les raccourcis
   // d'Arbalète passent par l'interface ou le processus principal, pas par ce menu.
   Menu.setApplicationMenu(null)
+  servirInterface(protocol, RACINE_INTERFACE, (url) => net.fetch(url))
 
   cheminBase = join(app.getPath('userData'), 'arbalete.db')
   const ouverture = ouvrirBaseOuRecuperer(cheminBase)

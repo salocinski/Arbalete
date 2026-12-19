@@ -184,14 +184,14 @@ function envTest(dossier = profil): Record<string, string> {
 
 // Les WebContentsView des onglets apparaissent aussi comme pages : on choisit l'interface par son URL.
 async function fenetreInterface(electronApp: ElectronApplication): Promise<Page> {
-  const estInterface = (page: Page) => page.url().endsWith('/renderer/index.html')
+  const estInterface = (page: Page) => page.url() === 'arbalete://interface/index.html'
   const deja = electronApp.windows().find(estInterface)
   if (deja) return deja
   return electronApp.waitForEvent('window', { predicate: estInterface })
 }
 
 async function vueBarre(electronApp: ElectronApplication): Promise<Page> {
-  const estBarre = (page: Page) => page.url().endsWith('/renderer/index.html?vue=barre')
+  const estBarre = (page: Page) => page.url() === 'arbalete://interface/index.html?vue=barre'
   const deja = electronApp.windows().find(estBarre)
   if (deja) return deja
   return electronApp.waitForEvent('window', { predicate: estBarre })
@@ -1485,6 +1485,8 @@ test('C15 : la fenêtre d’interface ne navigue pas et n’ouvre pas de fenêtr
 //   no_claim=ne couvre ni la branche de développement (origine d'ELECTRON_RENDERER_URL), ni un iframe dans l'interface.
 test('C16 : la fenêtre d’interface chargée sur une autre page ne pilote plus l’IPC', async () => {
   const urlInterface = ui.url()
+  // ARB-138 : l'interface construite est servie sous arbalete://, plus en file://.
+  expect(urlInterface).toMatch(/^arbalete:\/\/interface\/index\.html/)
   const avant = await etat()
 
   let resultats: string[]

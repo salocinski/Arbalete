@@ -60,7 +60,9 @@ test('cadreAutorise (ARB-139) : un fichier local n’est atteint que depuis une 
     ['https://a.test/', 'data:text/html,x', true],
     ['https://a.test/', 'blob:https://a.test/1', true],
     ['https://a.test/', 'mailto:x@a.test', true],
-    ['https://a.test/', 'msteams://x', true]
+    ['https://a.test/', 'msteams://x', true],
+    ['https://a.test/', 'arbalete://interface/index.html', false],
+    ['file:///C:/a.html', 'ARBALETE://interface/index.html', false]
   ]
   for (const [depuis, vers, attendu] of cas) assert.equal(cadreAutorise(depuis, vers), attendu, depuis + ' -> ' + vers)
 })

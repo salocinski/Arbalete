@@ -14,7 +14,7 @@ function binaire(fil: string, version = 1): Buffer {
   ])
 }
 // Ordre : runAsNode, cookie, NODE_OPTIONS, inspection, intégrité asar, asar seul, snapshot V8, privilèges file:.
-const CONFORME = '00001101'
+const CONFORME = '00001100'
 
 test('lit les fuses du binaire, un octet par fuse dans l’ordre d’Electron', () => {
   assert.deepEqual(lireFuses(binaire(CONFORME)), {
@@ -25,7 +25,7 @@ test('lit les fuses du binaire, un octet par fuse dans l’ordre d’Electron', 
     enableEmbeddedAsarIntegrityValidation: true,
     onlyLoadAppFromAsar: true,
     loadBrowserProcessSpecificV8Snapshot: false,
-    grantFileProtocolExtraPrivileges: true
+    grantFileProtocolExtraPrivileges: false
   })
 })
 
@@ -45,11 +45,11 @@ test('un binaire sans marqueur ou d’une autre version du format n’est pas lu
 
 test('ecartsFuses : vide si conforme, une phrase par fuse qui diffère', () => {
   assert.deepEqual(ecartsFuses(binaire(CONFORME)), [])
-  const ecarts = ecartsFuses(binaire('10101101')) // runAsNode et NODE_OPTIONS allumés
+  const ecarts = ecartsFuses(binaire('10101100')) // runAsNode et NODE_OPTIONS allumés
   assert.equal(ecarts.length, 2)
   assert.match(ecarts.join('\n'), /runAsNode : attendu false, lu true/)
   assert.match(ecarts.join('\n'), /enableNodeOptionsEnvironmentVariable : attendu false, lu true/)
-  assert.deepEqual(ecartsFuses(binaire('00000001')).length, 2) // intégrité asar et asar seul éteints
+  assert.deepEqual(ecartsFuses(binaire('00000000')).length, 2) // intégrité asar et asar seul éteints
   assert.ok(Object.keys(FUSES_ATTENDUS).length >= 5)
 })
 test('lireFuses refuse un fil qui n’en est pas un (octets inattendus, nombre aberrant, fil tronqué)', () => {

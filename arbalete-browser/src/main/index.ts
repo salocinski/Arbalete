@@ -3030,6 +3030,13 @@ function exigerChoix<T extends string>(valeur: unknown, choix: readonly T[]): T 
   return valeur as T
 }
 
+// ARB-140 : refus par défaut pour tout contenu web créé (garde-fou en profondeur) ; les gestionnaires propres
+// à chaque vue (onglets, pop-ups, aperçus) s'y substituent ensuite, `setWindowOpenHandler` gardant le dernier posé.
+app.on('web-contents-created', (_event, contenu) => {
+  contenu.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contenu.on('will-attach-webview', (event) => event.preventDefault())
+})
+
 app.whenReady().then(() => {
   if (!instancePrincipale) return
   // Pas de menu d'application (ARB-101) : celui d'Electron, même masqué par autoHideMenuBar, ouvre les DevTools de
